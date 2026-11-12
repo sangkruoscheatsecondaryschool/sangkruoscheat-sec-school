@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="50%" stop-color="#1E40AF" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded squircle -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
+
+  <!-- Outer gold ring accent -->
+  <circle cx="256" cy="256" r="210" fill="none" stroke="url(#goldGrad)" stroke-width="6" opacity="0.4" stroke-dasharray="12 12" />
+
+  <!-- Graduation Cap -->
+  <g transform="translate(256, 175)">
+    <polygon points="0,-45 130,-5 0,35 -130,-5" fill="url(#goldGrad)" />
+    <polygon points="-80,18 0,55 80,18 80,45 0,80 -80,45" fill="#F59E0B" opacity="0.9" />
+    <!-- Tassel -->
+    <path d="M 120,-2 L 135,50 L 138,95" fill="none" stroke="#FCD34D" stroke-width="5" stroke-linecap="round" />
+    <circle cx="138" cy="98" r="7" fill="#F59E0B" />
+  </g>
+
+  <!-- Open Book -->
+  <g transform="translate(256, 325)">
+    <!-- Book Base / Pages -->
+    <path d="M 0,-40 C -40,-65 -110,-60 -150,-45 C -155,-43 -160,-38 -160,-30 L -160,65 C -160,75 -150,82 -140,80 C -105,70 -45,72 0,95 C 45,72 105,70 140,80 C 150,82 160,75 160,65 L 160,-30 C 160,-38 155,-43 150,-45 C 110,-60 40,-65 0,-40 Z" fill="#FFFFFF" opacity="0.95" />
+    
+    <!-- Spine divider -->
+    <line x1="0" y1="-38" x2="0" y2="92" stroke="#1E40AF" stroke-width="6" stroke-linecap="round" />
+
+    <!-- Page text lines (Left page) -->
+    <line x1="-125" y1="-10" x2="-35" y2="-20" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+    <line x1="-125" y1="18" x2="-35" y2="8" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+    <line x1="-125" y1="46" x2="-55" y2="36" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+
+    <!-- Page text lines (Right page) -->
+    <line x1="35" y1="-20" x2="125" y2="-10" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+    <line x1="35" y1="8" x2="125" y2="18" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+    <line x1="35" y1="36" x2="105" y2="46" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" />
+  </g>
+
+  <!-- 3 Stars -->
+  <g fill="url(#goldGrad)">
+    <polygon points="256,85 261,100 277,100 264,110 269,125 256,115 243,125 248,110 235,100 251,100" />
+    <polygon points="200,95 204,107 217,107 206,115 210,127 200,119 190,127 194,115 183,107 196,107" transform="scale(0.8) translate(40, 15)" />
+    <polygon points="312,95 316,107 329,107 318,115 322,127 312,119 302,127 306,115 295,107 308,107" transform="scale(0.8) translate(70, 15)" />
+  </g>
+</svg>

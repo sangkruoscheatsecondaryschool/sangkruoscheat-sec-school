@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" id="app-icon-svg">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#122a58"></stop>
+      <stop offset="50%" stop-color="#0b1a3a"></stop>
+      <stop offset="100%" stop-color="#050a17"></stop>
+    </linearGradient>
+    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE066"></stop>
+      <stop offset="100%" stop-color="#F59E0B"></stop>
+    </linearGradient>
+    <linearGradient id="whiteMetallic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"></stop>
+      <stop offset="100%" stop-color="#CBD5E1"></stop>
+    </linearGradient>
+    <linearGradient id="cyanGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"></stop>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.2"></stop>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.6"></feDropShadow>
+    </filter>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5" result="blur"></feGaussianBlur>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"></feComposite>
+    </filter>
+  </defs>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Moul&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap');
+    .khmer-title {
+      font-family: 'Moul', serif;
+      fill: url(#goldGradient);
+      font-size: 38px;
+      stroke: #7c4a03;
+      stroke-width: 1px;
+      paint-order: stroke fill;
+      filter: drop-shadow(0px 3px 8px rgba(0,0,0,0.6));
+      text-anchor: middle;
+    }
+    .khmer-title1 {
+      font-family: 'Moul', serif;
+      fill: url(#goldGradient);
+      font-size: 36px;
+      stroke: #7c4a03;
+      stroke-width: 1px;
+      paint-order: stroke fill;
+      filter: drop-shadow(0px 3px 8px rgba(0,0,0,0.6));
+      text-anchor: middle;
+    }
+    .english-subtitle {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      fill: url(#goldGradient);
+      font-size: 22px;
+      stroke: #7c4a03;
+      stroke-width: 1px;
+      paint-order: stroke fill;
+      filter: drop-shadow(0px 3px 8px rgba(0,0,0,0.6));
+      text-anchor: middle;
+      letter-spacing: 2.5px;
+    }
+    .icon-element {
+      filter: drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.3));
+    }
+  </style>
+  <g filter="url(#shadow)">
+    <rect x="0" y="0" width="512" height="512" rx="90" ry="90" fill="url(#bgGradient)" stroke="#5B82C2" stroke-width="3" stroke-opacity="0.4"></rect>
+    <rect x="12" y="12" width="488" height="488" rx="86" ry="86" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.2"></rect>
+  </g>
+  <g class="icon-element" transform="translate(-48,-64) scale(1.2) translate(0,-40)">
+    <g transform="translate(160, 100)">
+      <path d="M 45 60 C 45 80 125 80 125 60 L 125 78 C 125 93 45 93 45 78 Z" fill="url(#whiteMetallic)"></path>
+      <path d="M 40 62 C 40 85 130 85 130 62" fill="none" stroke="#0B1A3A" stroke-width="3" opacity="0.3"></path>
+      <polygon points="85,15 170,48 85,78 0,48" fill="url(#whiteMetallic)" stroke="#FFFFFF" stroke-width="1"></polygon>
+      <polygon points="85,22 155,48 85,72 15,48" fill="#F8FAFC" opacity="0.5"></polygon>
+      <circle cx="85" cy="48" r="6" fill="#0B1A3A"></circle>
+      <path d="M 85 48 Q 148 55 152 95" fill="none" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"></path>
+      <path d="M 152 95 L 147 130 L 157 130 Z" fill="url(#whiteMetallic)"></path>
+    </g>
+    <g transform="translate(100, 150)">
+      <path d="M 150 172 Q 80 152 10 162 L 10 40 Q 80 30 150 50 Q 220 30 290 40 L 290 162 Q 220 152 150 172 Z" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"></path>
+      <path d="M 16 172 Q 80 162 150 180 Q 220 162 284 172" fill="none" stroke="#64748B" stroke-width="4"></path>
+      <path d="M 22 180 Q 80 170 150 188 Q 220 170 278 180" fill="none" stroke="#475569" stroke-width="4"></path>
+      <path d="M 150 165 Q 80 145 15 155 L 15 45 Q 80 35 150 52 Q 220 35 285 45 L 285 155 Q 220 145 150 165 Z" fill="#0E2246" stroke="#38BDF8" stroke-width="2"></path>
+      <path d="M 150 52 L 150 165" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"></path>
+      <g transform="translate(35, 55)">
+        <line x1="15" y1="12" x2="50" y2="12" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"></line>
+        <line x1="15" y1="24" x2="65" y2="24" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"></line>
+        <rect x="15" y="60" width="12" height="25" rx="3" fill="#38BDF8"></rect>
+        <rect x="33" y="42" width="12" height="43" rx="3" fill="url(#whiteMetallic)"></rect>
+        <rect x="51" y="50" width="12" height="35" rx="3" fill="#38BDF8"></rect>
+        <rect x="69" y="30" width="12" height="55" rx="3" fill="url(#whiteMetallic)"></rect>
+        <line x1="10" y1="88" x2="86" y2="88" stroke="#64748B" stroke-width="3" stroke-linecap="round"></line>
+      </g>
+      <g transform="translate(160, 52)">
+        <path d="M 25 35 L 60 20 L 80 48 L 45 75 Z M 60 20 L 45 75 M 25 35 L 80 48" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round"></path>
+        <circle cx="25" cy="35" r="5" fill="#FFFFFF"></circle>
+        <circle cx="60" cy="20" r="6" fill="#38BDF8"></circle>
+        <circle cx="80" cy="48" r="5" fill="#FFFFFF"></circle>
+        <circle cx="45" cy="75" r="6" fill="#38BDF8"></circle>
+      </g>
+    </g>
+    <g transform="translate(120, 200)">
+      <path d="M 12 35 L 28 52 L 72 10" fill="none" stroke="url(#goldGradient)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="M 30 2 Q 30 12 20 12 Q 30 12 30 22 Q 30 12 40 12 Q 30 12 30 2 Z" fill="#FFE066"></path>
+      <path d="M 68 28 Q 68 34 62 34 Q 68 34 68 40 Q 68 34 74 34 Q 68 34 68 28 Z" fill="#FFFFFF" opacity="0.9"></path>
+    </g>
+  </g>
+  <g transform="translate(255, 340)">
+    <text y="0" class="khmer-title">ប្រព័ន្ធគ្រប់គ្រងសាលារៀន</text>
+    <text y="65" class="khmer-title1">អនុវិ. សង្គ្រោះជាតិ</text>
+    <text y="115" class="english-subtitle">SCHOOL MANAGEMENT SYSTEM</text>
+  </g>
+</svg>

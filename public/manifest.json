@@ -1,0 +1,32 @@
+{
+  "name": "ប្រព័ន្ធគ្រប់គ្រងសាលារៀន អនុវិទ្យាល័យ សង្គ្រោះជាតិ",
+  "short_name": "សង្គ្រោះជាតិ",
+  "description": "ប្រព័ន្ធគ្រប់គ្រងសាលារៀន ព័ត៌មានសិស្ស គ្រូបង្រៀន ពិន្ទុ និងកាលវិភាគ តាមស្ដង់ដារ MoEYS",
+  "start_url": "/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1E40AF",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["education", "productivity"]
+}
