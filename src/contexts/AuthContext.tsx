@@ -1,13 +1,18 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { UserRole, Profile } from '@/types/database.types';
 import { findMonitorByCredentials } from '@/services/classMonitorService';
+import { fetchClasses, ClassItem } from '@/services/classesService';
 
 interface AuthContextType {
   profile: Profile | null;
   role: UserRole;
   isAuthenticated: boolean;
   isTeacher: boolean;
+  isHomeroomTeacher: boolean;
+  homeroomClasses: ClassItem[];
+  homeroomClassIds: string[];
+  refreshHomeroomClasses: () => Promise<void>;
   isLoading: boolean;
   signIn: (usernameOrEmail: string, pass: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -63,7 +68,37 @@ async function enrichMonitorProfile(base: Profile): Promise<Profile> {
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [homeroomClasses, setHomeroomClasses] = useState<ClassItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
+
+  const refreshHomeroomClasses = useCallback(async (targetProfile?: Profile | null) => {
+    const activeProfile = targetProfile !== undefined ? targetProfile : profile;
+    if (!activeProfile || activeProfile.role === 'class_monitor') {
+      setHomeroomClasses([]);
+      return;
+    }
+    try {
+      const allClasses = await fetchClasses();
+      const fullName = (activeProfile.full_name_kh || '').trim();
+      const matched = allClasses.filter(
+        (c) =>
+          c.homeroom_teacher_id === activeProfile.id ||
+          (fullName && c.homeroom && c.homeroom.trim() === fullName)
+      );
+      setHomeroomClasses(matched);
+    } catch {
+      setHomeroomClasses([]);
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    if (profile && profile.role !== 'class_monitor') {
+      refreshHomeroomClasses(profile);
+    } else {
+      setHomeroomClasses([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id, profile?.role, profile?.full_name_kh]);
 
   const loadProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
@@ -283,12 +318,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAuthenticated = Boolean(profile);
   const role: UserRole = profile?.role || 'teacher';
   const isTeacher = Boolean(profile?.is_teacher || role === 'teacher');
+  const isClassMonitor = role === 'class_monitor';
+  const homeroomClassIds = useMemo(() => homeroomClasses.map((c) => c.id), [homeroomClasses]);
+  const isHomeroomTeacher = !isClassMonitor && homeroomClasses.length > 0;
   const isSuperAdmin = role === 'admin';
   const isPrincipalOrAssistant = role === 'principal' || role === 'secretary' || role === 'assistant';
   const canManageUsers = isSuperAdmin;
   const canManageAcademics = isSuperAdmin || isPrincipalOrAssistant;
   const canEnterScores = isSuperAdmin || isPrincipalOrAssistant || isTeacher;
-  const isClassMonitor = role === 'class_monitor';
 
   return (
     <AuthContext.Provider
@@ -297,6 +334,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         isAuthenticated,
         isTeacher,
+        isHomeroomTeacher,
+        homeroomClasses,
+        homeroomClassIds,
+        refreshHomeroomClasses: () => refreshHomeroomClasses(),
         isLoading,
         signIn,
         signOut,

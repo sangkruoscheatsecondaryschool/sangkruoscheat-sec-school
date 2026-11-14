@@ -15,6 +15,7 @@ export const km = {
     teacherAssignments: 'កំណត់មុខវិជ្ជាគ្រូបង្រៀន',
     scoreEntry: 'បញ្ចូលពិន្ទុសិស្ស',
     attendance: 'កត់ត្រាវត្តមាន',
+    cleaningRoster: 'វេនសម្អាតថ្នាក់',
     timetable: 'កាលវិភាគបង្រៀន',
     reports: 'របាយការណ៍ & ចំណាត់ថ្នាក់',
     statistics: 'ស្ថិតិ & ក្រាហ្វិក',

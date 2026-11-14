@@ -19,6 +19,7 @@ import { SubjectsPage } from '@/pages/SubjectsPage';
 import { ScoreEntryPage } from '@/pages/ScoreEntryPage';
 import { AttendancePage } from '@/pages/AttendancePage';
 import { TimetablePage } from '@/pages/TimetablePage';
+import { CleaningRosterPage } from '@/pages/CleaningRosterPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { StatisticsPage } from '@/pages/StatisticsPage';
 import { UsersPage } from '@/pages/UsersPage';
@@ -93,10 +94,39 @@ export default function App() {
               }
             >
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/students" element={<StudentsPage />} />
+              <Route
+                path="/students"
+                element={
+                  <ProtectedRoute requireHomeroomOrAdmin>
+                    <StudentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/cleaning-roster"
+                element={
+                  <ProtectedRoute requireHomeroomOrAdmin>
+                    <CleaningRosterPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/timetable" element={<TimetablePage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/statistics" element={<StatisticsPage />} />
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute requireHomeroomOrAdmin>
+                    <ReportsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/statistics"
+                element={
+                  <ProtectedRoute requireHomeroomOrAdmin>
+                    <StatisticsPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Teaching privilege protected routes */}
               <Route

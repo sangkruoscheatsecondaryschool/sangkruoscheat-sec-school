@@ -32,9 +32,13 @@ import {
   getGoogleSheetsWebhookUrl,
   saveGoogleSheetsWebhookUrl,
   getGoogleSheetsLastSync,
+  getGoogleSheetsAutoSync,
+  setGoogleSheetsAutoSync,
   syncToGoogleSheets,
   downloadFullOfflineBackupExcel,
+  resetAllAddressesSyncCache,
   GOOGLE_APPS_SCRIPT_TEMPLATE,
+  BackupResult,
 } from '@/services/googleSheetsBackupService';
 import { ALL_MONTHS } from '@/pages/CalendarPage';
 import {
@@ -106,9 +110,11 @@ export function SettingsPage() {
 
   // Google Sheets Backup
   const [gsheetWebhook, setGsheetWebhook] = useState(getGoogleSheetsWebhookUrl);
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(getGoogleSheetsAutoSync);
   const [syncing, setSyncing] = useState(false);
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState(getGoogleSheetsLastSync);
+  const [lastBackupStats, setLastBackupStats] = useState<BackupResult['stats'] | null>(null);
   const [showScriptModal, setShowScriptModal] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
 
@@ -144,6 +150,7 @@ export function SettingsPage() {
       await saveGoogleSheetsWebhookUrl(gsheetWebhook);
       const res = await syncToGoogleSheets(gsheetWebhook);
       setLastSyncTime(res.timestamp);
+      if (res.stats) setLastBackupStats(res.stats);
       showToast(res.message);
     } catch (err: any) {
       alert(`បរាជ័យក្នុងការបម្រុងទុក: ${err?.message || err}`);
@@ -511,8 +518,35 @@ export function SettingsPage() {
                   </Button>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  ទិន្នន័យ (សិស្ស, គ្រូ, ថ្នាក់ និងការកំណត់) នឹងត្រូវបានបញ្ជូនទៅបំពេញ Spreadsheet ដោយស្វ័យប្រវត្តិ។
+                  បម្រុងទុកទិន្នន័យសាលាទាំងមូល (១៣ តារាង + Dashboard + រូបមន្ត Reference អាសយដ្ឋាន/ពិន្ទុ/វត្តមាន) ទៅកាន់ Google Sheets ដោយស្វ័យប្រវត្តិ។
                 </p>
+              </div>
+
+              {/* Daily Auto-Sync Toggle */}
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                <div>
+                  <p className="text-[11px] font-bold text-emerald-900">បម្រុងទុកស្វ័យប្រវត្តិប្រចាំថ្ងៃ</p>
+                  <p className="text-[10px] text-emerald-700">ធ្វើសមកាលកម្មស្វ័យប្រវត្តិ ១ ដង/ថ្ងៃ ពេលចូលប្រព័ន្ធ</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const next = !autoSyncEnabled;
+                    setAutoSyncEnabled(next);
+                    await setGoogleSheetsAutoSync(next);
+                    showToast(next ? 'បានបើកការបម្រុងទុកស្វ័យប្រវត្តិប្រចាំថ្ងៃ' : 'បានបិទការបម្រុងទុកស្វ័យប្រវត្តិ');
+                  }}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                    autoSyncEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                  }`}
+                  aria-label="Toggle daily auto backup"
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                      autoSyncEnabled ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
@@ -521,8 +555,32 @@ export function SettingsPage() {
                   <span className="font-semibold text-slate-800 font-sans">{lastSyncTime}</span>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>ទិន្នន័យបានធ្វើសមកាលកម្ម៖</span>
-                  <span className="font-semibold text-emerald-700">គ្រប់ទិន្នន័យទាំងអស់ (១០០%)</span>
+                  <span>ទំហំបម្រុងទុក៖</span>
+                  <span className="font-semibold text-emerald-700">១៨ តារាង (Dashboard + កាលវិភាគ + អាសយដ្ឋាន)</span>
+                </div>
+                {lastBackupStats && (
+                  <div className="pt-1.5 mt-1.5 border-t border-slate-200 grid grid-cols-2 gap-1 text-[10px] text-slate-600">
+                    <span>សិស្ស៖ <b>{lastBackupStats.studentsCount}</b></span>
+                    <span>គ្រូ៖ <b>{lastBackupStats.teachersCount}</b></span>
+                    <span>ពិន្ទុ៖ <b>{lastBackupStats.scoresCount ?? 0}</b></span>
+                    <span>វត្តមាន៖ <b>{lastBackupStats.attendanceCount ?? 0}</b></span>
+                    <span className="col-span-2 text-emerald-700">
+                      អាសយដ្ឋានពេញ៖ <b>{lastBackupStats.allAddressesCount ?? 0}</b>{' '}
+                      {lastBackupStats.allAddressesSkipped ? '(រំលង — មានគ្រប់ដដែល)' : '(បានទាញបញ្ចូលថ្មី)'}
+                    </span>
+                  </div>
+                )}
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetAllAddressesSyncCache();
+                      showToast('បានកំណត់ឱ្យទាញទិន្នន័យអាសយដ្ឋានពេញឡើងវិញនៅពេល Sync បន្ទាប់');
+                    }}
+                    className="text-[10px] text-slate-500 hover:text-blue-700 underline"
+                  >
+                    បង្ខំទាញអាសយដ្ឋានពេញឡើងវិញលើកក្រោយ
+                  </button>
                 </div>
               </div>
 

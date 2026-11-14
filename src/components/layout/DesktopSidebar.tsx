@@ -22,11 +22,12 @@ import {
   ExternalLink,
   Shield,
   School,
+  Sparkles,
 } from 'lucide-react';
 
 export function DesktopSidebar() {
   const [collapsed, setCollapsed] = useState(false);
-  const { isTeacher, canManageUsers, canManageAcademics, isClassMonitor } = useAuth();
+  const { isTeacher, isHomeroomTeacher, canManageUsers, canManageAcademics, isClassMonitor } = useAuth();
   const logoUrl = useSchoolLogo();
   const school = useSchoolSettings();
 
@@ -56,7 +57,13 @@ export function DesktopSidebar() {
           to: '/students',
           label: km.nav.students,
           icon: GraduationCap,
-          visible: true,
+          visible: canManageAcademics || isHomeroomTeacher,
+        },
+        {
+          to: '/cleaning-roster',
+          label: km.nav.cleaningRoster,
+          icon: Sparkles,
+          visible: canManageAcademics || isHomeroomTeacher,
         },
         {
           to: '/teachers',
@@ -110,13 +117,13 @@ export function DesktopSidebar() {
           to: '/reports',
           label: km.nav.reports,
           icon: FileBarChart,
-          visible: true,
+          visible: canManageAcademics || isHomeroomTeacher,
         },
         {
           to: '/statistics',
           label: km.nav.statistics,
           icon: BarChart3,
-          visible: true,
+          visible: canManageAcademics || isHomeroomTeacher,
         },
         {
           to: '/users',

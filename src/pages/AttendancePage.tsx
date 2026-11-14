@@ -69,7 +69,9 @@ export function AttendancePage() {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedMonthId, setSelectedMonthId] = useState('11');
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'
+  );
 
   const isManager = isSuperAdmin || isPrincipalOrAssistant;
   const isTeacherOnly = isTeacher && !isManager && !isClassMonitor;
@@ -373,10 +375,10 @@ export function AttendancePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-28 md:pb-10">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 animate-in slide-in-from-bottom-3 duration-200 text-xs">
+        <div className="fixed bottom-36 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-2 px-4 py-3 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 animate-in slide-in-from-bottom-3 duration-200 text-xs">
           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           <span className="font-medium">{toastMsg}</span>
           <button onClick={() => setToastMsg(null)} className="ml-2 text-slate-400 hover:text-white">
@@ -1150,6 +1152,44 @@ export function AttendancePage() {
               </div>
             </div>
           </Card>
+        </div>
+      )}
+
+      {/* Sticky Mobile Save Bar for Daily Attendance */}
+      {activeTab === 'daily' && (
+        <div className="md:hidden fixed bottom-[68px] left-3 right-3 z-30 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-xl px-3 py-2 flex items-center justify-between gap-2 no-print">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!canRecordAttendance || students.length === 0}
+            onClick={() => handleMarkAll('present')}
+            className="h-9 text-xs font-semibold text-blue-700 border-blue-200 hover:bg-blue-50 flex-1"
+          >
+            <UserCheck className="h-4 w-4 mr-1 text-blue-600" />
+            វត្តមានទាំងអស់
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canRecordAttendance || students.length === 0}
+            onClick={handleSave}
+            className={`h-9 text-xs font-bold text-white shadow-sm flex-1 ${
+              savedSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
+            }`}
+          >
+            {savedSuccess ? (
+              <>
+                <Check className="h-4 w-4 mr-1" />
+                បានរក្សាទុក
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4 mr-1" />
+                រក្សាទុកវត្តមាន
+              </>
+            )}
+          </Button>
         </div>
       )}
     </div>

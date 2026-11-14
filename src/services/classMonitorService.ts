@@ -70,3 +70,85 @@ export async function findMonitorByCredentials(
   }
   return null;
 }
+
+// ============================================================
+// Class Leadership (ប្រធានថ្នាក់ ១ នាក់ + អនុប្រធានថ្នាក់ ២ នាក់)
+// ============================================================
+
+export interface ClassLeadershipRecord {
+  classId: string;
+  className: string;
+  monitorStudentId: string | null;
+  viceMonitorStudentIds: string[]; // Up to 2 vice monitors
+  excludeLeadersFromCleaning: boolean;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+const LEADERSHIP_REGISTRY_KEY = 'class_leadership_registry';
+
+export async function getAllClassLeadership(): Promise<Record<string, ClassLeadershipRecord>> {
+  return kvGet<Record<string, ClassLeadershipRecord>>(LEADERSHIP_REGISTRY_KEY, {});
+}
+
+export async function fetchClassLeadership(
+  classId: string,
+  className = ''
+): Promise<ClassLeadershipRecord> {
+  if (!classId) {
+    return {
+      classId: '',
+      className,
+      monitorStudentId: null,
+      viceMonitorStudentIds: [],
+      excludeLeadersFromCleaning: true,
+    };
+  }
+
+  const registry = await getAllClassLeadership();
+  const existing = registry[classId];
+  if (existing) {
+    return {
+      ...existing,
+      viceMonitorStudentIds: Array.isArray(existing.viceMonitorStudentIds)
+        ? existing.viceMonitorStudentIds.slice(0, 2)
+        : [],
+      excludeLeadersFromCleaning: existing.excludeLeadersFromCleaning ?? true,
+    };
+  }
+
+  // Fallback to existing class monitor login record if present
+  const monitor = await fetchClassMonitor(classId);
+  return {
+    classId,
+    className: className || monitor?.className || '',
+    monitorStudentId: monitor?.studentId || null,
+    viceMonitorStudentIds: [],
+    excludeLeadersFromCleaning: true,
+  };
+}
+
+export async function saveClassLeadership(record: ClassLeadershipRecord): Promise<boolean> {
+  if (!record.classId) return false;
+  const registry = { ...(await getAllClassLeadership()) };
+  const uniqueVices = Array.from(
+    new Set((record.viceMonitorStudentIds || []).filter((id) => id && id !== record.monitorStudentId))
+  ).slice(0, 2);
+
+  registry[record.classId] = {
+    ...record,
+    monitorStudentId: record.monitorStudentId || null,
+    viceMonitorStudentIds: uniqueVices,
+    excludeLeadersFromCleaning: record.excludeLeadersFromCleaning ?? true,
+    updatedAt: new Date().toISOString(),
+  };
+  return kvSet(LEADERSHIP_REGISTRY_KEY, registry);
+}
+
+export function getLeaderStudentIds(leadership?: ClassLeadershipRecord | null): string[] {
+  if (!leadership) return [];
+  const ids = [leadership.monitorStudentId, ...(leadership.viceMonitorStudentIds || [])].filter(
+    (id): id is string => Boolean(id)
+  );
+  return Array.from(new Set(ids));
+}

@@ -76,7 +76,9 @@ export function ScoreEntryPage() {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
   const [selectedTermMonthId, setSelectedTermMonthId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
+  const [viewMode, setViewMode] = useState<'matrix' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'matrix'
+  );
   const [, setLoading] = useState(true);
 
   // Score Lock states
@@ -488,10 +490,10 @@ export function ScoreEntryPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-28 md:pb-10">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 animate-in slide-in-from-bottom-3 duration-200 text-xs">
+        <div className="fixed bottom-36 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-2 px-4 py-3 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 animate-in slide-in-from-bottom-3 duration-200 text-xs">
           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           <span className="font-medium">{toastMsg}</span>
           <button onClick={() => setToastMsg(null)} className="ml-2 text-slate-400 hover:text-white">
@@ -1212,6 +1214,58 @@ export function ScoreEntryPage() {
         }}
         userName={profile?.full_name_kh || 'គណៈគ្រប់គ្រង'}
       />
+
+      {/* Sticky Mobile Save Bar */}
+      <div className="md:hidden fixed bottom-[68px] left-3 right-3 z-30 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-xl px-3 py-2 flex items-center justify-between gap-2 no-print">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold text-slate-800 truncate">
+            {currentClass?.class_name || ''} • {currentSubject.nameKh}
+          </p>
+          <p className="text-[10px] text-slate-500">
+            បានបញ្ចូល {toKhmerNum(scoredCount)}/{toKhmerNum(totalStudents)} នាក់
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isLockedForCurrentUser || !canEditCurrentSubject}
+            onClick={() => {
+              setKeypadStudentIndex(0);
+              setKeypadOpen(true);
+            }}
+            className="h-9 px-2.5 text-xs font-semibold border-indigo-300 text-indigo-700"
+          >
+            <Smartphone className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isLockedForCurrentUser || !canEditCurrentSubject}
+            onClick={handleSaveAll}
+            className={`h-9 px-3.5 text-xs font-bold text-white shadow-sm ${
+              isLockedForCurrentUser || !canEditCurrentSubject
+                ? 'bg-slate-400 cursor-not-allowed'
+                : savedSuccess
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-blue-700 hover:bg-blue-800'
+            }`}
+          >
+            {savedSuccess ? (
+              <>
+                <Check className="h-4 w-4 mr-1" />
+                {km.grading.saveSuccess}
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4 mr-1" />
+                រក្សាទុកពិន្ទុ
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

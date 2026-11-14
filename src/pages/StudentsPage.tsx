@@ -52,18 +52,19 @@ import {
   updateStudent,
   deleteStudent,
 } from '@/services/studentsService';
+import { fetchClasses, ClassItem } from '@/services/classesService';
 import { useAcademicYear } from '@/hooks/useAcademicYear';
 import { useAuth } from '@/contexts/AuthContext';
 
 // (Using centralized data from @/services/studentsService)
 export function StudentsPage() {
-  const { profile } = useAuth();
+  const { profile, canManageAcademics, isHomeroomTeacher, homeroomClasses, homeroomClassIds } = useAuth();
   const { activeYear, activeYearId } = useAcademicYear();
   const [students, setStudents] = useState<StudentWithClass[]>([]);
+  const [classes, setClasses] = useState<ClassItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedGender, setSelectedGender] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
   const [addressMap, setAddressMap] = useState<Record<string, string>>({});
 
@@ -72,10 +73,24 @@ export function StudentsPage() {
   const [idCardStudent, setIdCardStudent] = useState<StudentWithClass | null>(null);
   const [promotionModalOpen, setPromotionModalOpen] = useState(false);
 
+  const isScopedToHomeroom = isHomeroomTeacher && !canManageAcademics;
+
   const loadStudents = async (yearId?: string) => {
-    const data = await fetchStudents(undefined, yearId || activeYearId);
-    setStudents(data);
-    const codes = data.flatMap((s) => [s.current_address_code, s.place_of_birth_code]).filter(Boolean);
+    const targetYearId = yearId || activeYearId;
+    const [data, clsList] = await Promise.all([
+      fetchStudents(undefined, targetYearId),
+      fetchClasses(targetYearId),
+    ]);
+    const scopedClasses = isScopedToHomeroom
+      ? clsList.filter((c) => homeroomClassIds.includes(c.id))
+      : clsList;
+    setClasses(scopedClasses);
+
+    const scopedData = isScopedToHomeroom
+      ? data.filter((s) => s.class_id && homeroomClassIds.includes(s.class_id))
+      : data;
+    setStudents(scopedData);
+    const codes = scopedData.flatMap((s) => [s.current_address_code, s.place_of_birth_code]).filter(Boolean);
     if (codes.length > 0) {
       const resolved = await batchResolveAddresses(codes);
       setAddressMap(resolved);
@@ -86,7 +101,7 @@ export function StudentsPage() {
     if (activeYearId) {
       loadStudents(activeYearId);
     }
-  }, [activeYearId]);
+  }, [activeYearId, isScopedToHomeroom, homeroomClassIds.join(',')]);
 
   // Modals state
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -133,14 +148,9 @@ export function StudentsPage() {
           (cond === 'new' || cond === 'repeating' || cond === 're_enrolled' || cond === 'transferred_in')) ||
         cond === selectedCondition;
 
-      const matchStatus =
-        selectedStatus === 'all' ||
-        s.status === selectedStatus ||
-        s.dropout_status === selectedStatus;
-
-      return matchSearch && matchClass && matchGender && matchCondition && matchStatus;
+      return matchSearch && matchClass && matchGender && matchCondition;
     });
-  }, [students, searchTerm, selectedClass, selectedGender, selectedCondition, selectedStatus]);
+  }, [students, searchTerm, selectedClass, selectedGender, selectedCondition]);
 
   // Key KPI Metrics
   const totalCount = students.length;
@@ -261,15 +271,13 @@ export function StudentsPage() {
     setSelectedClass('all');
     setSelectedGender('all');
     setSelectedCondition('all');
-    setSelectedStatus('all');
   };
 
   const isFiltered =
     searchTerm !== '' ||
     selectedClass !== 'all' ||
     selectedGender !== 'all' ||
-    selectedCondition !== 'all' ||
-    selectedStatus !== 'all';
+    selectedCondition !== 'all';
 
   return (
     <div className="space-y-6">
@@ -418,7 +426,7 @@ export function StudentsPage() {
       {/* Advanced Filter Bar */}
       <Card className="border-slate-200 shadow-xs">
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {/* Search Input */}
             <div className="relative lg:col-span-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -435,15 +443,28 @@ export function StudentsPage() {
               <Select
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
+                disabled={isScopedToHomeroom && homeroomClasses.length <= 1}
                 className="text-xs"
               >
-                <option value="all">{km.student.allClasses}</option>
-                <option value="7A">ថ្នាក់ 7A</option>
-                <option value="7B">ថ្នាក់ 7B</option>
-                <option value="8A">ថ្នាក់ 8A</option>
-                <option value="8B">ថ្នាក់ 8B</option>
-                <option value="9A">ថ្នាក់ 9A</option>
-                <option value="9B">ថ្នាក់ 9B</option>
+                {isScopedToHomeroom ? (
+                  <>
+                    {homeroomClasses.length > 1 && <option value="all">ថ្នាក់បន្ទុកទាំងអស់</option>}
+                    {homeroomClasses.map((c) => (
+                      <option key={c.id} value={c.class_name}>
+                        ថ្នាក់បន្ទុក {c.class_name}
+                      </option>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <option value="all">{km.student.allClasses}</option>
+                    {classes.map((cls) => (
+                      <option key={cls.id} value={cls.class_name}>
+                        ថ្នាក់ {cls.class_name}
+                      </option>
+                    ))}
+                  </>
+                )}
               </Select>
             </div>
 
@@ -460,12 +481,12 @@ export function StudentsPage() {
               </Select>
             </div>
 
-            {/* Student Condition Filter (លក្ខខណ្ឌសិស្ស) */}
-            <div>
+            {/* Student Condition & Status Filter (លក្ខខណ្ឌសិស្ស) + Reset */}
+            <div className="flex items-center gap-2">
               <Select
                 value={selectedCondition}
                 onChange={(e) => setSelectedCondition(e.target.value)}
-                className="text-xs"
+                className="text-xs flex-1"
               >
                 <option value="all">លក្ខខណ្ឌសិស្សទាំងអស់</option>
                 <option value="active_only">កំពុងសិក្សា (ទាំងអស់)</option>
@@ -478,22 +499,6 @@ export function StudentsPage() {
                 <option value="dropout_sem2">បោះបង់ - ឆមាសទី ២</option>
                 <option value="graduated">បញ្ចប់ការសិក្សា</option>
               </Select>
-            </div>
-
-            {/* Status Filter & Reset */}
-            <div className="flex items-center gap-2">
-              <Select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="text-xs flex-1"
-              >
-                <option value="all">ស្ថានភាពទាំងអស់</option>
-                <option value="active">កំពុងរៀន</option>
-                <option value="dropout_sem1">បោះបង់ ឆមាសទី ១</option>
-                <option value="dropout_sem2">បោះបង់ ឆមាសទី ២</option>
-                <option value="transferred_out">ផ្ទេរចេញ</option>
-                <option value="graduated">បញ្ចប់ការសិក្សា</option>
-              </Select>
 
               {isFiltered && (
                 <Button
@@ -501,7 +506,7 @@ export function StudentsPage() {
                   size="sm"
                   onClick={handleResetFilters}
                   title="សម្អាតតម្រង"
-                  className="h-9 px-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                  className="h-9 px-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 shrink-0"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>

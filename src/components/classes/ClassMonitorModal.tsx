@@ -8,6 +8,7 @@ import {
   deleteClassMonitor,
   ClassMonitorRecord,
 } from '@/services/classMonitorService';
+import { Select } from '@/components/ui/select';
 import {
   UserCheck,
   Shield,
@@ -243,10 +244,11 @@ export function ClassMonitorModal({ open, onClose, classroom }: ClassMonitorModa
             <label className="block font-semibold text-slate-700 mb-1">
               ជ្រើសរើសសិស្សជាប្រធានថ្នាក់ (*)
             </label>
-            <select
+            <Select
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
-              className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              searchPlaceholder="ស្វែងរកសិស្ស..."
+              className="h-9 text-xs bg-slate-50"
             >
               <option value="">-- ជ្រើសរើសសិស្សក្នុងថ្នាក់ {classroom.class_name} --</option>
               {students.map((s) => (
@@ -254,7 +256,7 @@ export function ClassMonitorModal({ open, onClose, classroom }: ClassMonitorModa
                   {s.student_code} - {s.name_kh} ({s.gender})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Username */}

@@ -3,6 +3,7 @@ import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { getActiveAcademicYearId } from '@/services/calendarService';
 import { km } from '@/locales/km';
 import { toKhmerNum, formatKhmerDate } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
@@ -126,17 +127,38 @@ export function PublicPortalPage() {
     let mounted = true;
     async function loadPortalMeta() {
       try {
-        const [{ count: stuCount }, { count: tchrCount }, { count: clsCount }, { data: firstStu }] = await Promise.all([
-          supabase.from('students').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+        const activeYearId = await getActiveAcademicYearId();
+        const { data: activeClasses } = await supabase
+          .from('classes')
+          .select('id')
+          .eq('academic_year_id', activeYearId);
+
+        const activeClassIds = (activeClasses || []).map((c: { id: string }) => c.id);
+
+        const [{ count: stuCount }, { count: tchrCount }, { data: firstStu }] = await Promise.all([
+          activeClassIds.length > 0
+            ? supabase
+                .from('students')
+                .select('*', { count: 'exact', head: true })
+                .eq('status', 'active')
+                .in('class_id', activeClassIds)
+            : Promise.resolve({ count: 0 }),
           supabase.from('profiles').select('*', { count: 'exact', head: true }).or('is_teacher.eq.true,role.eq.teacher'),
-          supabase.from('classes').select('*', { count: 'exact', head: true }),
-          supabase.from('students').select('student_code, dob, full_name_kh').eq('status', 'active').order('student_code', { ascending: true }).limit(1),
+          activeClassIds.length > 0
+            ? supabase
+                .from('students')
+                .select('student_code, dob, full_name_kh')
+                .eq('status', 'active')
+                .in('class_id', activeClassIds)
+                .order('student_code', { ascending: true })
+                .limit(1)
+            : Promise.resolve({ data: [] }),
         ]);
         if (!mounted) return;
         setPortalStats({
           students: stuCount || 0,
           teachers: tchrCount || 0,
-          classes: clsCount || 0,
+          classes: activeClassIds.length,
         });
         if (firstStu && firstStu.length > 0) {
           setSampleStudent({

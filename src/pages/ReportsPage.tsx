@@ -1,6 +1,7 @@
 import { getSchoolSettings } from '@/services/schoolSettingsService';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAcademicYear } from '@/hooks/useAcademicYear';
+import { useAuth } from '@/contexts/AuthContext';
 import { km } from '@/locales/km';
 import { toKhmerNum, formatKhmerDate } from '@/lib/khmerNumerals';
 import { Card, CardContent } from '@/components/ui/card';
@@ -303,7 +304,9 @@ function KbachCorner({ className = '' }: { className?: string }) {
 }
 
 export function ReportsPage() {
+  const { canManageAcademics, isHomeroomTeacher, homeroomClassIds } = useAuth();
   const { activeYear, activeYearId } = useAcademicYear();
+  const isScopedToHomeroom = isHomeroomTeacher && !canManageAcademics;
 
   const [selectedCategory, setSelectedCategory] = useState<ReportCategory>('rankings');
   const [activeReportId, setActiveReportId] = useState<string>('monthly_ranking');
@@ -343,17 +346,25 @@ export function ReportsPage() {
         const classIds = new Set(clsList.map((c) => c.id));
         const yearStudents = stuList.filter((s) => s.class_id && classIds.has(s.class_id));
 
-        setClasses(clsList);
-        setStudents(yearStudents);
+        const effectiveClasses = isScopedToHomeroom
+          ? clsList.filter((c) => homeroomClassIds.includes(c.id))
+          : clsList;
+        const effectiveClassIds = new Set(effectiveClasses.map((c) => c.id));
+        const effectiveStudents = isScopedToHomeroom
+          ? yearStudents.filter((s) => s.class_id && effectiveClassIds.has(s.class_id))
+          : yearStudents;
+
+        setClasses(effectiveClasses);
+        setStudents(effectiveStudents);
         setTeachers(tchrList);
         setSubjects(subjList.filter((s) => s.active !== false));
         setTermMonths(tmList);
         setPeriods(prdList);
         setTimetableEntries(ttList);
 
-        if (clsList.length > 0) {
+        if (effectiveClasses.length > 0) {
           setSelectedClass((prev) =>
-            clsList.some((c) => c.class_name === prev) ? prev : clsList[0].class_name
+            effectiveClasses.some((c) => c.class_name === prev) ? prev : effectiveClasses[0].class_name
           );
         } else {
           setSelectedClass('');
@@ -394,7 +405,7 @@ export function ReportsPage() {
     return () => {
       mounted = false;
     };
-  }, [activeYearId]);
+  }, [activeYearId, isScopedToHomeroom, homeroomClassIds.join(',')]);
 
   // Filter termMonths for selectedTerm
   const currentTermMonths = useMemo(() => {
@@ -1288,6 +1299,7 @@ export function ReportsPage() {
               termMonths={termMonths}
               scores={scores}
               academicYearName={academicYearName}
+              homeroomOnly={isScopedToHomeroom}
             />
           )}
           {activeReportId === 'staff_teacher_demographics' && (
@@ -1302,6 +1314,7 @@ export function ReportsPage() {
               students={students}
               classes={classes}
               academicYearName={academicYearName}
+              homeroomOnly={isScopedToHomeroom}
             />
           )}
           {activeReportId === 'school_wide_academic_summary' && (
@@ -1323,6 +1336,7 @@ export function ReportsPage() {
               scores={scores}
               attendanceRows={attendanceRows}
               academicYearName={academicYearName}
+              homeroomOnly={isScopedToHomeroom}
             />
           )}
           {activeReportId === 'emis_subject_score_distribution' && (

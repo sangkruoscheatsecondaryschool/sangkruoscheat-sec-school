@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { ClassItem } from '@/services/classesService';
 import { fetchStudents, StudentWithClass } from '@/services/studentsService';
 import {
@@ -9,12 +10,19 @@ import {
   fetchCleaningRoster,
   saveCleaningRoster,
   autoDistributeCleaningGroups,
+  analyzeCleaningRosterDuplicates,
+  deduplicateCleaningGroups,
 } from '@/services/cleaningRosterService';
+import {
+  fetchClassLeadership,
+  getLeaderStudentIds,
+} from '@/services/classMonitorService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { toKhmerNum } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import {
   Sparkles,
   Printer,
@@ -46,6 +54,7 @@ export function ClassCleaningRosterModal({
   const [saving, setSaving] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(0); // 0 = Monday ... 5 = Saturday
   const [groups, setGroups] = useState<DailyDutyGroup[]>([]);
+  const [excludedLeaderIds, setExcludedLeaderIds] = useState<string[]>([]);
 
   // Permission check: Homeroom teacher of this class, or Principal, or SuperAdmin
   const canEdit = Boolean(
@@ -62,19 +71,23 @@ export function ClassCleaningRosterModal({
 
     async function loadData() {
       try {
-        const [stuList, existingRoster] = await Promise.all([
+        const [stuList, existingRoster, leadership] = await Promise.all([
           fetchStudents(classroom.id),
           fetchCleaningRoster(classroom.id),
+          fetchClassLeadership(classroom.id, classroom.class_name),
         ]);
 
         if (!active) return;
         setStudents(stuList);
+        const excluded = leadership.excludeLeadersFromCleaning
+          ? getLeaderStudentIds(leadership)
+          : [];
+        setExcludedLeaderIds(excluded);
 
         if (existingRoster && existingRoster.groups && existingRoster.groups.length === 6) {
           setGroups(existingRoster.groups);
         } else {
-          // Default empty or auto distribute
-          setGroups(autoDistributeCleaningGroups(stuList, classroom.class_name));
+          setGroups(autoDistributeCleaningGroups(stuList, classroom.class_name, excluded));
         }
       } catch (err) {
         console.error('Failed to load cleaning roster:', err);
@@ -89,6 +102,8 @@ export function ClassCleaningRosterModal({
       active = false;
     };
   }, [open, classroom.id, classroom.class_name]);
+
+  const duplicateAnalysis = useMemo(() => analyzeCleaningRosterDuplicates(groups), [groups]);
 
   if (!open) return null;
 
@@ -108,10 +123,25 @@ export function ClassCleaningRosterModal({
     );
   };
 
+  const getOtherDayLabel = (studentId: string, currentDayOfWeek: number): string | null => {
+    const entries = duplicateAnalysis.assignmentsByStudent[studentId] || [];
+    const other = entries.filter((e) => e.dayOfWeek !== currentDayOfWeek);
+    return other.length > 0 ? other.map((e) => e.dayNameKh).join(', ') : null;
+  };
+
   const handleToggleMember = (studentId: string) => {
     if (!canEdit) return;
     const currentMembers = currentGroup.memberStudentIds || [];
     const isMember = currentMembers.includes(studentId);
+
+    if (!isMember) {
+      const otherDay = getOtherDayLabel(studentId, currentGroup.dayOfWeek);
+      if (otherDay) {
+        const stu = students.find((s) => s.id === studentId);
+        alert(`សិស្ស "${stu?.name_kh || ''}" មានវេនសម្អាតរួចហើយនៅ ${otherDay}! សិស្សម្នាក់អាចមានវេនតែ ១ ថ្ងៃប៉ុណ្ណោះ។`);
+        return;
+      }
+    }
 
     // If making member, remove from leader/deputy if matching
     let newLeader = currentGroup.leaderStudentId;
@@ -132,7 +162,15 @@ export function ClassCleaningRosterModal({
 
   const handleSetLeader = (studentId: string) => {
     if (!canEdit) return;
-    const newLeader = studentId === currentGroup.leaderStudentId ? null : studentId;
+    if (studentId) {
+      const otherDay = getOtherDayLabel(studentId, currentGroup.dayOfWeek);
+      if (otherDay) {
+        const stu = students.find((s) => s.id === studentId);
+        alert(`សិស្ស "${stu?.name_kh || ''}" មានវេនសម្អាតរួចហើយនៅ ${otherDay}!`);
+        return;
+      }
+    }
+    const newLeader = studentId ? (studentId === currentGroup.leaderStudentId ? null : studentId) : null;
     const newMembers = (currentGroup.memberStudentIds || []).filter((id) => id !== studentId);
     let newDeputy = currentGroup.deputyStudentId;
     if (newDeputy === studentId) newDeputy = null;
@@ -146,7 +184,15 @@ export function ClassCleaningRosterModal({
 
   const handleSetDeputy = (studentId: string) => {
     if (!canEdit) return;
-    const newDeputy = studentId === currentGroup.deputyStudentId ? null : studentId;
+    if (studentId) {
+      const otherDay = getOtherDayLabel(studentId, currentGroup.dayOfWeek);
+      if (otherDay) {
+        const stu = students.find((s) => s.id === studentId);
+        alert(`សិស្ស "${stu?.name_kh || ''}" មានវេនសម្អាតរួចហើយនៅ ${otherDay}!`);
+        return;
+      }
+    }
+    const newDeputy = studentId ? (studentId === currentGroup.deputyStudentId ? null : studentId) : null;
     const newMembers = (currentGroup.memberStudentIds || []).filter((id) => id !== studentId);
     let newLeader = currentGroup.leaderStudentId;
     if (newLeader === studentId) newLeader = null;
@@ -161,12 +207,20 @@ export function ClassCleaningRosterModal({
   const handleAutoDistribute = () => {
     if (!canEdit) return;
     if (confirm('តើអ្នកពិតជាចង់បែងចែកក្រុមស្វ័យប្រវត្តិតាមសមាមាត្រសិស្សប្រុស/ស្រីស្មើៗគ្នាឬទេ?')) {
-      const distributed = autoDistributeCleaningGroups(students, classroom.class_name);
+      const distributed = autoDistributeCleaningGroups(
+        students,
+        classroom.class_name,
+        excludedLeaderIds
+      );
       setGroups(distributed);
     }
   };
 
   const handleSave = async () => {
+    if (duplicateAnalysis.duplicateStudentIds.length > 0) {
+      alert('មានឈ្មោះសិស្សជាន់គ្នានៅច្រើនថ្ងៃ! សូមសម្អាតឈ្មោះស្ទួនជាមុនសិន។');
+      return;
+    }
     setSaving(true);
     try {
       const rosterData: ClassCleaningRoster = {
@@ -201,8 +255,9 @@ export function ClassCleaningRosterModal({
   };
 
   return (
+    <>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto no-print"
       onClick={onClose}
     >
       <div
@@ -273,6 +328,39 @@ export function ClassCleaningRosterModal({
 
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Duplicate Warning Banner */}
+          {duplicateAnalysis.duplicateStudentIds.length > 0 && (
+            <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs no-print">
+              <div className="text-rose-800">
+                <strong className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                  រកឃើញសិស្សមានឈ្មោះជាន់គ្នានៅច្រើនថ្ងៃ ({toKhmerNum(duplicateAnalysis.duplicateStudentIds.length)} នាក់)៖
+                </strong>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {duplicateAnalysis.duplicateStudentIds.map((sid) => {
+                    const stu = students.find((s) => s.id === sid);
+                    const days = duplicateAnalysis.assignmentsByStudent[sid]?.map((a) => a.dayNameKh).join(', ');
+                    return (
+                      <span key={sid} className="bg-white border border-rose-200 px-2 py-0.5 rounded text-[11px]">
+                        {stu?.name_kh || sid} ({days})
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+              {canEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setGroups((prev) => deduplicateCleaningGroups(prev))}
+                  className="bg-rose-600 hover:bg-rose-700 text-white text-xs shrink-0"
+                >
+                  សម្អាតឈ្មោះស្ទួនចេញ
+                </Button>
+              )}
+            </div>
+          )}
+
           {/* Day Selector Tabs */}
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3 no-print">
             <div className="flex items-center gap-1.5 overflow-x-auto py-1">
@@ -331,19 +419,24 @@ export function ClassCleaningRosterModal({
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     👑 ប្រធានក្រុម (Group Leader)
                   </label>
-                  <select
+                  <Select
                     disabled={!canEdit}
                     value={currentGroup.leaderStudentId || ''}
                     onChange={(e) => handleSetLeader(e.target.value)}
-                    className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    searchPlaceholder="ស្វែងរកប្រធានក្រុម..."
+                    className="h-9 text-xs bg-white"
                   >
                     <option value="">-- ជ្រើសរើសប្រធានក្រុម --</option>
-                    {students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name_kh} ({s.gender}) - {s.student_code}
-                      </option>
-                    ))}
-                  </select>
+                    {students.map((s) => {
+                      const otherDay = getOtherDayLabel(s.id, currentGroup.dayOfWeek);
+                      return (
+                        <option key={s.id} value={s.id}>
+                          {s.name_kh} ({s.gender}) - {s.student_code}
+                          {otherDay ? ` [មានវេន: ${otherDay}]` : ''}
+                        </option>
+                      );
+                    })}
+                  </Select>
                 </div>
 
                 {/* Deputy Leader Dropdown */}
@@ -351,19 +444,24 @@ export function ClassCleaningRosterModal({
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     🥈 អនុប្រធានក្រុម (Deputy Leader)
                   </label>
-                  <select
+                  <Select
                     disabled={!canEdit}
                     value={currentGroup.deputyStudentId || ''}
                     onChange={(e) => handleSetDeputy(e.target.value)}
-                    className="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    searchPlaceholder="ស្វែងរកអនុប្រធានក្រុម..."
+                    className="h-9 text-xs bg-white"
                   >
                     <option value="">-- ជ្រើសរើសអនុប្រធានក្រុម --</option>
-                    {students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name_kh} ({s.gender}) - {s.student_code}
-                      </option>
-                    ))}
-                  </select>
+                    {students.map((s) => {
+                      const otherDay = getOtherDayLabel(s.id, currentGroup.dayOfWeek);
+                      return (
+                        <option key={s.id} value={s.id}>
+                          {s.name_kh} ({s.gender}) - {s.student_code}
+                          {otherDay ? ` [មានវេន: ${otherDay}]` : ''}
+                        </option>
+                      );
+                    })}
+                  </Select>
                 </div>
               </div>
 
@@ -452,85 +550,6 @@ export function ClassCleaningRosterModal({
             </div>
           </div>
 
-          {/* ─────────────────────────────────────────────────────────────────────────────
-              PRINT TEMPLATE (Visible during window.print)
-              ───────────────────────────────────────────────────────────────────────────── */}
-          <div className="hidden print:block space-y-4">
-            {/* Header */}
-            <div className="text-center space-y-1 border-b pb-3">
-              <p className="text-xs font-semibold text-slate-600 font-sans">
-                {school.ministry_line_kh || 'ព្រះរាជាណាចក្រកម្ពុជា • ជាតិ សាសនា ព្រះមហាក្សត្រ'}
-              </p>
-              <h2 className="text-base font-bold font-moul text-slate-900">
-                {school.school_name_kh || 'វិទ្យាល័យ / អនុវិទ្យាល័យ'}
-              </h2>
-              <h3 className="text-sm font-bold font-moul text-blue-900">
-                តារាងវេនសម្អាតបន្ទប់រៀន - ថ្នាក់ {classroom.class_name}
-              </h3>
-              <p className="text-xs text-slate-600 font-sans">
-                គ្រូបន្ទុកថ្នាក់៖ <strong>{classroom.homeroom}</strong> • ឆ្នាំសិក្សា <strong>{academicYearName}</strong>
-              </p>
-            </div>
-
-            {/* 6-Day Duty Tables Grid */}
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              {DEFAULT_DAYS.map((d, idx) => {
-                const grp = groups[idx];
-                const leaderName = getStudentName(grp?.leaderStudentId);
-                const deputyName = getStudentName(grp?.deputyStudentId);
-                const members = grp?.memberStudentIds?.map((id) => getStudentName(id)) || [];
-
-                return (
-                  <div key={d.dayOfWeek} className="border border-slate-300 rounded-xl overflow-hidden page-break-inside-avoid">
-                    <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-300 flex items-center justify-between font-bold text-slate-900 font-moul text-[11px]">
-                      <span>{d.dayNameKh}</span>
-                      <span className="font-sans text-[10px] text-slate-500 font-normal">
-                        ({toKhmerNum(members.length + (grp?.leaderStudentId ? 1 : 0) + (grp?.deputyStudentId ? 1 : 0))} នាក់)
-                      </span>
-                    </div>
-
-                    <div className="p-2 space-y-1.5 text-[11px]">
-                      <div className="flex items-center justify-between border-b pb-1">
-                        <span className="text-slate-500 font-medium">👑 ប្រធានក្រុម៖</span>
-                        <strong className="text-blue-900">{leaderName}</strong>
-                      </div>
-                      <div className="flex items-center justify-between border-b pb-1">
-                        <span className="text-slate-500 font-medium">🥈 អនុប្រធាន៖</span>
-                        <strong className="text-slate-800">{deputyName}</strong>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 font-medium block mb-0.5">👥 សមាជិកក្រុម៖</span>
-                        <div className="flex flex-wrap gap-1">
-                          {members.length > 0 ? (
-                            members.map((m, mIdx) => (
-                              <span key={mIdx} className="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] text-slate-700">
-                                {m}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-slate-400 italic text-[10px]">គ្មានសមាជិក</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Footer Signatures */}
-            <div className="pt-6 grid grid-cols-2 text-center text-xs">
-              <div>
-                <p className="font-semibold text-slate-600">បានឃើញ និងឯកភាព</p>
-                <p className="font-moul text-slate-900 mt-1">នាយកសាលា</p>
-              </div>
-              <div>
-                <p className="font-semibold text-slate-600">ថ្ងៃទី........ ខែ........ ឆ្នាំ ២០២...</p>
-                <p className="font-moul text-slate-900 mt-1">គ្រូបន្ទុកថ្នាក់</p>
-                <p className="font-bold text-slate-800 mt-8">{classroom.homeroom}</p>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Modal Footer */}
@@ -556,5 +575,102 @@ export function ClassCleaningRosterModal({
         </div>
       </div>
     </div>
+
+    {/* ─────────────────────────────────────────────────────────────────────────────
+        PRINT PORTAL (Renders cleanly outside #root during window.print)
+        ───────────────────────────────────────────────────────────────────────────── */}
+    {createPortal(
+      <div id="cleaning-roster-portal-print" className="hidden print:block bg-white text-slate-900 space-y-3">
+        <style>{`
+          @media print {
+            #root {
+              display: none !important;
+            }
+            #cleaning-roster-portal-print {
+              display: block !important;
+              width: 100% !important;
+              background: white !important;
+            }
+          }
+        `}</style>
+
+        {/* Header */}
+        <div className="text-center space-y-1 border-b border-slate-300 pb-2.5">
+          <p className="text-xs font-semibold text-slate-600 font-sans">
+            {school.ministry_line_kh || 'ព្រះរាជាណាចក្រកម្ពុជា • ជាតិ សាសនា ព្រះមហាក្សត្រ'}
+          </p>
+          <h2 className="text-base font-bold font-moul text-slate-900">
+            {school.school_name_kh || 'វិទ្យាល័យ / អនុវិទ្យាល័យ'}
+          </h2>
+          <h3 className="text-sm font-bold font-moul text-blue-900">
+            តារាងវេនសម្អាតបន្ទប់រៀន - ថ្នាក់ {classroom.class_name}
+          </h3>
+          <p className="text-xs text-slate-600 font-sans">
+            គ្រូបន្ទុកថ្នាក់៖ <strong>{classroom.homeroom}</strong> • ឆ្នាំសិក្សា <strong>{academicYearName}</strong>
+          </p>
+        </div>
+
+        {/* 6-Day Duty Tables Grid */}
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          {DEFAULT_DAYS.map((d, idx) => {
+            const grp = groups[idx];
+            const leaderName = getStudentName(grp?.leaderStudentId);
+            const deputyName = getStudentName(grp?.deputyStudentId);
+            const members = grp?.memberStudentIds?.map((id) => getStudentName(id)) || [];
+
+            return (
+              <div key={d.dayOfWeek} className="border border-slate-300 rounded-xl overflow-hidden break-inside-avoid">
+                <div className="bg-slate-100 px-3 py-1 border-b border-slate-300 flex items-center justify-between font-bold text-slate-900 font-moul text-[11px]">
+                  <span>{d.dayNameKh}</span>
+                  <span className="font-sans text-[10px] text-slate-500 font-normal">
+                    ({toKhmerNum(members.length + (grp?.leaderStudentId ? 1 : 0) + (grp?.deputyStudentId ? 1 : 0))} នាក់)
+                  </span>
+                </div>
+
+                <div className="p-2 space-y-1 text-[11px]">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                    <span className="text-slate-500 font-medium">👑 ប្រធានក្រុម៖</span>
+                    <strong className="text-blue-900">{leaderName}</strong>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                    <span className="text-slate-500 font-medium">🥈 អនុប្រធាន៖</span>
+                    <strong className="text-slate-800">{deputyName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 font-medium block mb-0.5">👥 សមាជិកក្រុម៖</span>
+                    <div className="flex flex-wrap gap-1">
+                      {members.length > 0 ? (
+                        members.map((m, mIdx) => (
+                          <span key={mIdx} className="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] text-slate-700">
+                            {m}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-slate-400 italic text-[10px]">គ្មានសមាជិក</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer Signatures */}
+        <div className="pt-4 grid grid-cols-2 text-center text-xs break-inside-avoid">
+          <div>
+            <p className="font-semibold text-slate-600">បានឃើញ និងឯកភាព</p>
+            <p className="font-moul text-slate-900 mt-1">នាយកសាលា</p>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-600">ថ្ងៃទី........ ខែ........ ឆ្នាំ ២០២...</p>
+            <p className="font-moul text-slate-900 mt-1">គ្រូបន្ទុកថ្នាក់</p>
+            <p className="font-bold text-slate-800 mt-8">{classroom.homeroom}</p>
+          </div>
+        </div>
+      </div>,
+      document.body
+    )}
+    </>
   );
 }

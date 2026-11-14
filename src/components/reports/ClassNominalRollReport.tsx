@@ -19,12 +19,14 @@ interface ClassNominalRollReportProps {
   students: StudentWithClass[];
   classes: ClassItem[];
   academicYearName: string;
+  homeroomOnly?: boolean;
 }
 
 export function ClassNominalRollReport({
   students,
   classes,
   academicYearName,
+  homeroomOnly = false,
 }: ClassNominalRollReportProps) {
   const school = useSchoolSettings();
 
@@ -141,18 +143,30 @@ export function ClassNominalRollReport({
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={scope} onChange={(e) => setScope(e.target.value)} className="w-44 text-xs h-9">
-            <option value="all">គ្រប់ថ្នាក់ទូទាំងសាលា</option>
-            <option value="grade_7">កម្រិតថ្នាក់ទី ៧</option>
-            <option value="grade_8">កម្រិតថ្នាក់ទី ៨</option>
-            <option value="grade_9">កម្រិតថ្នាក់ទី ៩</option>
+            {!homeroomOnly && (
+              <>
+                <option value="all">គ្រប់ថ្នាក់ទូទាំងសាលា</option>
+                <option value="grade_7">កម្រិតថ្នាក់ទី ៧</option>
+                <option value="grade_8">កម្រិតថ្នាក់ទី ៨</option>
+                <option value="grade_9">កម្រិតថ្នាក់ទី ៩</option>
+              </>
+            )}
             {classes.length > 0 && (
-              <optgroup label="តាមថ្នាក់នីមួយៗ">
-                {classes.map((c) => (
+              homeroomOnly ? (
+                classes.map((c) => (
                   <option key={c.id} value={`class:${c.id}`}>
                     ថ្នាក់ទី {c.class_name}
                   </option>
-                ))}
-              </optgroup>
+                ))
+              ) : (
+                <optgroup label="តាមថ្នាក់នីមួយៗ">
+                  {classes.map((c) => (
+                    <option key={c.id} value={`class:${c.id}`}>
+                      ថ្នាក់ទី {c.class_name}
+                    </option>
+                  ))}
+                </optgroup>
+              )
             )}
           </Select>
 

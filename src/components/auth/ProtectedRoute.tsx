@@ -7,14 +7,16 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: UserRole[];
   requireTeacher?: boolean;
+  requireHomeroomOrAdmin?: boolean;
 }
 
 export function ProtectedRoute({
   children,
   allowedRoles,
   requireTeacher,
+  requireHomeroomOrAdmin,
 }: ProtectedRouteProps) {
-  const { profile, role, isTeacher, isLoading } = useAuth();
+  const { profile, role, isTeacher, isHomeroomTeacher, canManageAcademics, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -52,6 +54,11 @@ export function ProtectedRoute({
     role !== 'assistant' &&
     role !== 'class_monitor'
   ) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Check homeroom teacher or academic management privilege
+  if (requireHomeroomOrAdmin && !canManageAcademics && !isHomeroomTeacher) {
     return <Navigate to="/dashboard" replace />;
   }
 

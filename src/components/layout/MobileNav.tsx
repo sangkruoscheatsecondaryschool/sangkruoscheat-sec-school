@@ -21,6 +21,7 @@ import {
   Shield,
   Settings,
   ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 
 interface MobileNavProps {
@@ -30,7 +31,7 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ drawerOpen, onCloseDrawer, onOpenDrawer }: MobileNavProps) {
-  const { isTeacher, canManageUsers, canManageAcademics, isClassMonitor } = useAuth();
+  const { isTeacher, isHomeroomTeacher, canManageUsers, canManageAcademics, isClassMonitor } = useAuth();
   const logoUrl = useSchoolLogo();
   const school = useSchoolSettings();
 
@@ -42,9 +43,10 @@ export function MobileNav({ drawerOpen, onCloseDrawer, onOpenDrawer }: MobileNav
       ]
     : [
         { to: '/dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: LayoutDashboard },
-        { to: '/students', label: 'សិស្ស', icon: GraduationCap },
+        { to: '/students', label: 'សិស្ស', icon: GraduationCap, visible: canManageAcademics || isHomeroomTeacher },
         { to: '/scores', label: 'ពិន្ទុ', icon: ClipboardList, visible: isTeacher || canManageAcademics },
         { to: '/attendance', label: 'វត្តមាន', icon: UserCheck, visible: isTeacher || canManageAcademics },
+        { to: '/timetable', label: 'កាលវិភាគ', icon: CalendarDays, visible: !canManageAcademics && !isHomeroomTeacher },
       ].filter((t) => t.visible !== false);
 
   const drawerNavItems = isClassMonitor
@@ -54,7 +56,8 @@ export function MobileNav({ drawerOpen, onCloseDrawer, onOpenDrawer }: MobileNav
       ]
     : [
         { to: '/dashboard', label: km.nav.dashboard, icon: LayoutDashboard, visible: true },
-        { to: '/students', label: km.nav.students, icon: GraduationCap, visible: true },
+        { to: '/students', label: km.nav.students, icon: GraduationCap, visible: canManageAcademics || isHomeroomTeacher },
+        { to: '/cleaning-roster', label: km.nav.cleaningRoster, icon: Sparkles, visible: canManageAcademics || isHomeroomTeacher },
         { to: '/teachers', label: km.nav.teachers, icon: Users, visible: canManageAcademics },
         { to: '/assignments', label: km.nav.teacherAssignments, icon: UserCheck, visible: canManageAcademics },
         { to: '/classes', label: km.nav.classes, icon: School, visible: canManageAcademics },
@@ -63,8 +66,8 @@ export function MobileNav({ drawerOpen, onCloseDrawer, onOpenDrawer }: MobileNav
         { to: '/scores', label: km.nav.scoreEntry, icon: ClipboardList, visible: isTeacher || canManageAcademics },
         { to: '/attendance', label: km.nav.attendance, icon: UserCheck, visible: isTeacher || canManageAcademics },
         { to: '/timetable', label: km.nav.timetable, icon: CalendarDays, visible: true },
-        { to: '/reports', label: km.nav.reports, icon: FileBarChart, visible: true },
-        { to: '/statistics', label: km.nav.statistics, icon: BarChart3, visible: true },
+        { to: '/reports', label: km.nav.reports, icon: FileBarChart, visible: canManageAcademics || isHomeroomTeacher },
+        { to: '/statistics', label: km.nav.statistics, icon: BarChart3, visible: canManageAcademics || isHomeroomTeacher },
         { to: '/users', label: km.nav.userManagement, icon: Shield, visible: canManageUsers },
         { to: '/settings', label: km.nav.settings, icon: Settings, visible: canManageAcademics },
       ];

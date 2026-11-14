@@ -10,7 +10,9 @@ import { fetchClasses, ClassItem } from '@/services/classesService';
 import { fetchStudents, StudentWithClass } from '@/services/studentsService';
 import { fetchTeachers, TeacherRecord } from '@/services/teachersService';
 import { fetchSubjects, SubjectItem } from '@/services/subjectsService';
-import { fetchTermMonths, fetchAllScoresForStudents, ScoreItem } from '@/services/scoresService';
+import { fetchTermMonths, fetchAllScoresForStudents, ScoreItem, TermMonthItem } from '@/services/scoresService';
+import { DashboardAutomationWidgets } from '@/components/dashboard/DashboardAutomationWidgets';
+import { runAutoBackupIfDue } from '@/services/googleSheetsBackupService';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   GraduationCap,
@@ -23,6 +25,7 @@ import {
   BookOpen,
   Calendar,
   FileText,
+  Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -38,15 +41,22 @@ import {
 } from 'recharts';
 
 export function DashboardPage() {
-  const { profile } = useAuth();
+  const { profile, canManageAcademics, isHomeroomTeacher, homeroomClassIds } = useAuth();
   const { activeYear, activeYearId } = useAcademicYear();
 
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [students, setStudents] = useState<StudentWithClass[]>([]);
   const [teachers, setTeachers] = useState<TeacherRecord[]>([]);
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
+  const [termMonths, setTermMonths] = useState<TermMonthItem[]>([]);
   const [scores, setScores] = useState<ScoreItem[]>([]);
   const [attendanceRows, setAttendanceRows] = useState<{ student_id: string; date: string; status: string }[]>([]);
+
+  useEffect(() => {
+    if (canManageAcademics) {
+      void runAutoBackupIfDue();
+    }
+  }, [canManageAcademics]);
 
   useEffect(() => {
     let mounted = true;
@@ -67,6 +77,7 @@ export function DashboardPage() {
         setStudents(yearStudents);
         setTeachers(tchrList);
         setSubjects(subjList.filter((s) => s.active !== false));
+        setTermMonths(tmList);
 
         const stuIds = yearStudents.map((s) => s.id);
         const tmIds = tmList.map((m) => m.id);
@@ -302,13 +313,24 @@ export function DashboardPage() {
               <UserCheck className="h-4 w-4 text-emerald-600" />
               <span>កត់ត្រាវត្តមាន</span>
             </Link>
-            <Link
-              to="/students"
-              className="p-3 rounded-xl bg-indigo-50/60 hover:bg-indigo-100/70 border border-indigo-200 text-indigo-800 flex items-center gap-2 font-semibold transition-colors"
-            >
-              <GraduationCap className="h-4 w-4 text-indigo-600" />
-              <span>បញ្ជីឈ្មោះសិស្ស</span>
-            </Link>
+            {(canManageAcademics || isHomeroomTeacher) && (
+              <Link
+                to="/students"
+                className="p-3 rounded-xl bg-indigo-50/60 hover:bg-indigo-100/70 border border-indigo-200 text-indigo-800 flex items-center gap-2 font-semibold transition-colors"
+              >
+                <GraduationCap className="h-4 w-4 text-indigo-600" />
+                <span>បញ្ជីឈ្មោះសិស្ស</span>
+              </Link>
+            )}
+            {(canManageAcademics || isHomeroomTeacher) && (
+              <Link
+                to="/cleaning-roster"
+                className="p-3 rounded-xl bg-cyan-50/60 hover:bg-cyan-100/70 border border-cyan-200 text-cyan-800 flex items-center gap-2 font-semibold transition-colors"
+              >
+                <Sparkles className="h-4 w-4 text-cyan-600" />
+                <span>វេនសម្អាតថ្នាក់</span>
+              </Link>
+            )}
             <Link
               to="/timetable"
               className="p-3 rounded-xl bg-amber-50/60 hover:bg-amber-100/70 border border-amber-200 text-amber-900 flex items-center gap-2 font-semibold transition-colors"
@@ -316,23 +338,40 @@ export function DashboardPage() {
               <Calendar className="h-4 w-4 text-amber-600" />
               <span>កាលវិភាគ</span>
             </Link>
-            <Link
-              to="/reports"
-              className="p-3 rounded-xl bg-purple-50/60 hover:bg-purple-100/70 border border-purple-200 text-purple-800 flex items-center gap-2 font-semibold transition-colors"
-            >
-              <FileText className="h-4 w-4 text-purple-600" />
-              <span>របាយការណ៍</span>
-            </Link>
-            <Link
-              to="/teachers"
-              className="p-3 rounded-xl bg-teal-50/60 hover:bg-teal-100/70 border border-teal-200 text-teal-800 flex items-center gap-2 font-semibold transition-colors"
-            >
-              <Users className="h-4 w-4 text-teal-600" />
-              <span>គ្រូបង្រៀន</span>
-            </Link>
+            {(canManageAcademics || isHomeroomTeacher) && (
+              <Link
+                to="/reports"
+                className="p-3 rounded-xl bg-purple-50/60 hover:bg-purple-100/70 border border-purple-200 text-purple-800 flex items-center gap-2 font-semibold transition-colors"
+              >
+                <FileText className="h-4 w-4 text-purple-600" />
+                <span>របាយការណ៍</span>
+              </Link>
+            )}
+            {canManageAcademics && (
+              <Link
+                to="/teachers"
+                className="p-3 rounded-xl bg-teal-50/60 hover:bg-teal-100/70 border border-teal-200 text-teal-800 flex items-center gap-2 font-semibold transition-colors"
+              >
+                <Users className="h-4 w-4 text-teal-600" />
+                <span>គ្រូបង្រៀន</span>
+              </Link>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Automation Widgets: Score Completion Tracker & Early Warning System */}
+      <DashboardAutomationWidgets
+        classes={classes}
+        students={students}
+        subjects={subjects}
+        termMonths={termMonths}
+        scores={scores}
+        attendanceRows={attendanceRows}
+        canManageAcademics={canManageAcademics}
+        isHomeroomTeacher={isHomeroomTeacher}
+        homeroomClassIds={homeroomClassIds}
+      />
 
       {/* Visual Analytics Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

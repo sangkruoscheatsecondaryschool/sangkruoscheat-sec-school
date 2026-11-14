@@ -31,6 +31,7 @@ interface YearEndSubjectResultsReportProps {
   termMonths: TermMonthItem[];
   scores: ScoreItem[];
   academicYearName: string;
+  homeroomOnly?: boolean;
 }
 
 export function YearEndSubjectResultsReport({
@@ -40,10 +41,13 @@ export function YearEndSubjectResultsReport({
   termMonths,
   scores,
   academicYearName,
+  homeroomOnly = false,
 }: YearEndSubjectResultsReportProps) {
   const school = useSchoolSettings();
 
-  const [scope, setScope] = useState<string>('all');
+  const [scope, setScope] = useState<string>(
+    homeroomOnly && classes[0]?.id ? `class:${classes[0].id}` : 'all'
+  );
   const [period, setPeriod] = useState<YearEndPeriodType>('annual');
   const [displayMode, setDisplayMode] = useState<YearEndDisplayMode>('count');
   const [onlyScoredSubjects, setOnlyScoredSubjects] = useState<boolean>(false);
@@ -185,18 +189,30 @@ export function YearEndSubjectResultsReport({
             onChange={(e) => setScope(e.target.value)}
             className="w-44 text-xs h-9"
           >
-            <option value="all">គ្រប់កម្រិតថ្នាក់ (ទូទាំងសាលា)</option>
-            <option value="grade_7">កម្រិតថ្នាក់ទី ៧</option>
-            <option value="grade_8">កម្រិតថ្នាក់ទី ៨</option>
-            <option value="grade_9">កម្រិតថ្នាក់ទី ៩</option>
+            {!homeroomOnly && (
+              <>
+                <option value="all">គ្រប់កម្រិតថ្នាក់ (ទូទាំងសាលា)</option>
+                <option value="grade_7">កម្រិតថ្នាក់ទី ៧</option>
+                <option value="grade_8">កម្រិតថ្នាក់ទី ៨</option>
+                <option value="grade_9">កម្រិតថ្នាក់ទី ៩</option>
+              </>
+            )}
             {classes.length > 0 && (
-              <optgroup label="តាមថ្នាក់រៀននីមួយៗ">
-                {classes.map((c) => (
+              homeroomOnly ? (
+                classes.map((c) => (
                   <option key={c.id} value={`class:${c.id}`}>
                     ថ្នាក់ទី {c.class_name}
                   </option>
-                ))}
-              </optgroup>
+                ))
+              ) : (
+                <optgroup label="តាមថ្នាក់រៀននីមួយៗ">
+                  {classes.map((c) => (
+                    <option key={c.id} value={`class:${c.id}`}>
+                      ថ្នាក់ទី {c.class_name}
+                    </option>
+                  ))}
+                </optgroup>
+              )
             )}
           </Select>
 

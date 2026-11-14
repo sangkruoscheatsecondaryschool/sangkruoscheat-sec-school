@@ -25,6 +25,7 @@ interface Grade9DiplomaCandidatesReportProps {
   scores: ScoreItem[];
   attendanceRows: { student_id: string; date: string; status: string }[];
   academicYearName: string;
+  homeroomOnly?: boolean;
 }
 
 export function Grade9DiplomaCandidatesReport({
@@ -35,6 +36,7 @@ export function Grade9DiplomaCandidatesReport({
   scores,
   attendanceRows,
   academicYearName,
+  homeroomOnly = false,
 }: Grade9DiplomaCandidatesReportProps) {
   const school = useSchoolSettings();
   const [classIdFilter, setClassIdFilter] = useState<string>('all');
@@ -107,12 +109,16 @@ export function Grade9DiplomaCandidatesReport({
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={classIdFilter} onChange={(e) => setClassIdFilter(e.target.value)} className="w-40 text-xs h-9">
-            <option value="all">គ្រប់ថ្នាក់ទី ៩</option>
-            {grade9Classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                ថ្នាក់ទី {c.class_name}
-              </option>
-            ))}
+            {!homeroomOnly && <option value="all">គ្រប់ថ្នាក់ទី ៩</option>}
+            {grade9Classes.length === 0 ? (
+              <option value="all">គ្មានថ្នាក់ទី ៩</option>
+            ) : (
+              grade9Classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  ថ្នាក់ទី {c.class_name}
+                </option>
+              ))
+            )}
           </Select>
 
           <Button

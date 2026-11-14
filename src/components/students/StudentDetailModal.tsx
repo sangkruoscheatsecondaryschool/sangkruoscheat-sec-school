@@ -28,6 +28,7 @@ interface StudentDetailModalProps {
 }
 
 export function StudentDetailModal({ open, onClose, student, onEdit }: StudentDetailModalProps) {
+  const { activeYear } = useAcademicYear();
   const [resolvedPob, setResolvedPob] = useState('');
   const [resolvedCurrentAddr, setResolvedCurrentAddr] = useState('');
 
@@ -46,7 +47,6 @@ export function StudentDetailModal({ open, onClose, student, onEdit }: StudentDe
 
   if (!open || !student) return null;
 
-  const { activeYear } = useAcademicYear();
   const academicStartDate = activeYear?.start_date || '2026-11-01';
   const className = (student as any).class_name || student.class?.class_name || '7A';
   const condition = deriveStudentCondition({

@@ -52,12 +52,17 @@ export async function saveCleaningRoster(roster: ClassCleaningRoster): Promise<b
 /**
  * Smart Auto-Distribute: Evenly spreads class students across the 6 days of the week,
  * picking leader, deputy leader, and members balanced by gender.
+ * Optionally excludes class leadership (monitor & vice monitors) and guarantees zero duplicates.
  */
 export function autoDistributeCleaningGroups(
   students: StudentWithClass[],
-  _className?: string
+  _className?: string,
+  excludedStudentIds: string[] = []
 ): DailyDutyGroup[] {
-  if (students.length === 0) {
+  const excludedSet = new Set(excludedStudentIds.filter(Boolean));
+  const eligibleStudents = students.filter((s) => !excludedSet.has(s.id));
+
+  if (eligibleStudents.length === 0) {
     return DEFAULT_DAYS.map((d) => ({
       ...d,
       leaderStudentId: null,
@@ -67,21 +72,24 @@ export function autoDistributeCleaningGroups(
     }));
   }
 
-  // Shuffle or order students
-  const boys = students.filter((s) => s.gender === 'ប្រុស');
-  const girls = students.filter((s) => s.gender === 'ស្រី');
+  // Group by gender for balanced distribution
+  const boys = eligibleStudents.filter((s) => s.gender === 'ប្រុស');
+  const girls = eligibleStudents.filter((s) => s.gender === 'ស្រី');
+  const others = eligibleStudents.filter((s) => s.gender !== 'ប្រុស' && s.gender !== 'ស្រី');
 
   // 6 buckets
   const buckets: string[][] = [[], [], [], [], [], []];
 
-  // Distribute boys
   boys.forEach((b, i) => {
     buckets[i % 6].push(b.id);
   });
 
-  // Distribute girls
   girls.forEach((g, i) => {
     buckets[i % 6].push(g.id);
+  });
+
+  others.forEach((o, i) => {
+    buckets[i % 6].push(o.id);
   });
 
   return DEFAULT_DAYS.map((d, index) => {
@@ -96,6 +104,90 @@ export function autoDistributeCleaningGroups(
       deputyStudentId: deputy,
       memberStudentIds: members,
       duties: DEFAULT_DUTIES,
+    };
+  });
+}
+
+export interface StudentDutyAssignment {
+  dayOfWeek: number;
+  dayNameKh: string;
+  role: 'leader' | 'deputy' | 'member';
+}
+
+export interface CleaningRosterDuplicateAnalysis {
+  assignmentsByStudent: Record<string, StudentDutyAssignment[]>;
+  duplicateStudentIds: string[];
+}
+
+/**
+ * Analyzes all 6 duty groups to detect any student assigned to more than 1 day
+ * or multiple roles. A student must appear at most once in the entire weekly roster.
+ */
+export function analyzeCleaningRosterDuplicates(
+  groups: DailyDutyGroup[]
+): CleaningRosterDuplicateAnalysis {
+  const assignmentsByStudent: Record<string, StudentDutyAssignment[]> = {};
+
+  const pushEntry = (
+    studentId: string | null | undefined,
+    dayOfWeek: number,
+    dayNameKh: string,
+    role: 'leader' | 'deputy' | 'member'
+  ) => {
+    if (!studentId) return;
+    if (!assignmentsByStudent[studentId]) {
+      assignmentsByStudent[studentId] = [];
+    }
+    assignmentsByStudent[studentId].push({ dayOfWeek, dayNameKh, role });
+  };
+
+  for (const g of groups) {
+    pushEntry(g.leaderStudentId, g.dayOfWeek, g.dayNameKh, 'leader');
+    pushEntry(g.deputyStudentId, g.dayOfWeek, g.dayNameKh, 'deputy');
+    for (const mId of g.memberStudentIds || []) {
+      pushEntry(mId, g.dayOfWeek, g.dayNameKh, 'member');
+    }
+  }
+
+  const duplicateStudentIds = Object.entries(assignmentsByStudent)
+    .filter(([, list]) => list.length > 1)
+    .map(([id]) => id);
+
+  return { assignmentsByStudent, duplicateStudentIds };
+}
+
+/**
+ * Removes duplicate appearances of any student across the 6 days,
+ * preserving their first assignment.
+ */
+export function deduplicateCleaningGroups(groups: DailyDutyGroup[]): DailyDutyGroup[] {
+  const seen = new Set<string>();
+  return groups.map((g) => {
+    let leader: string | null = g.leaderStudentId || null;
+    if (leader) {
+      if (seen.has(leader)) leader = null;
+      else seen.add(leader);
+    }
+
+    let deputy: string | null = g.deputyStudentId || null;
+    if (deputy) {
+      if (seen.has(deputy)) deputy = null;
+      else seen.add(deputy);
+    }
+
+    const members: string[] = [];
+    for (const mId of g.memberStudentIds || []) {
+      if (mId && !seen.has(mId)) {
+        seen.add(mId);
+        members.push(mId);
+      }
+    }
+
+    return {
+      ...g,
+      leaderStudentId: leader,
+      deputyStudentId: deputy,
+      memberStudentIds: members,
     };
   });
 }

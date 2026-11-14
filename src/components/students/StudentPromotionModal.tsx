@@ -379,24 +379,33 @@ export function StudentPromotionModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/70">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-blue-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-              <GraduationCap className="h-5 w-5" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50/70">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-blue-700 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                <GraduationCap className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 font-moul text-xs sm:text-base leading-snug">
+                  បញ្ជូនសិស្សឡើងថ្នាក់ & ប្រវត្តិឆ្នាំចាស់
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-500">
+                  រៀបចំការឡើងថ្នាក់ទៅឆ្នាំសិក្សាថ្មី ដោយរក្សាទុកប្រវត្តិឆ្នាំចាស់ ១០០%
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-slate-900 font-moul text-sm sm:text-base">
-                បញ្ជូនសិស្សឡើងថ្នាក់ & ប្រវត្តិឆ្នាំចាស់ (Student Promotion)
-              </h3>
-              <p className="text-xs text-slate-500">
-                រៀបចំការឡើងថ្នាក់ទៅឆ្នាំសិក្សាថ្មី ដោយរក្សាទុកប្រវត្តិឆ្នាំចាស់ ១០០%
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2">
             {/* Tabs */}
-            <div className="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl bg-slate-200/70 p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab('promote')}
@@ -411,21 +420,21 @@ export function StudentPromotionModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 ${
                   activeTab === 'history'
                     ? 'bg-white text-blue-700 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <History className="h-3.5 w-3.5" />
-                ប្រវត្តិឡើងថ្នាក់ ({toKhmerNum(historyRecords.length)})
+                <History className="h-3.5 w-3.5 shrink-0" />
+                <span>ប្រវត្តិ ({toKhmerNum(historyRecords.length)})</span>
               </button>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+              className="hidden sm:block p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 shrink-0"
             >
               <X className="h-5 w-5" />
             </button>
@@ -434,7 +443,7 @@ export function StudentPromotionModal({
 
         {/* TAB 1: PROMOTION WORKFLOW */}
         {activeTab === 'promote' && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-5">
             {/* Step 1 & 2: Source & Target Selectors */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
               {/* From Source */}
@@ -485,7 +494,7 @@ export function StudentPromotionModal({
                   </span>
                   ថ្នាក់ និងឆ្នាំសិក្សាថ្មី (Target Classes)
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="text-[10px] text-slate-500 font-semibold mb-0.5 block">ឆ្នាំសិក្សាថ្មី</label>
                     <select
@@ -565,8 +574,107 @@ export function StudentPromotionModal({
                 </div>
               </div>
 
-              {/* Table */}
-              <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs max-h-[380px] overflow-y-auto">
+              {/* Mobile Card View (No horizontal scroll needed on phones) */}
+              <div className="md:hidden space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+                {students.map((s, idx) => {
+                  const dec = decisions[s.id] || 'promoted';
+                  const avg = annualAvgMap[s.id];
+                  return (
+                    <div
+                      key={s.id}
+                      className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-2xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-mono text-slate-400">
+                              #{toKhmerNum(idx + 1)}
+                            </span>
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              {s.name_kh}
+                            </span>
+                            <span className="text-[11px] text-slate-500">({s.gender})</span>
+                          </div>
+                          <p className="text-[11px] font-mono font-semibold text-blue-700 mt-0.5">
+                            អត្តលេខ៖ {s.student_code}
+                          </p>
+                        </div>
+                        <div className="shrink-0">
+                          {avg !== null && avg !== undefined ? (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                                avg >= 25
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                              }`}
+                            >
+                              មធ្យម៖ {avg.toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">គ្មានពិន្ទុ</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleSetDecision(s.id, 'promoted')}
+                          className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all text-center ${
+                            dec === 'promoted'
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
+                          }`}
+                        >
+                          🟢 ឡើងថ្នាក់
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetDecision(s.id, 'repeated')}
+                          className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all text-center ${
+                            dec === 'repeated'
+                              ? 'bg-amber-500 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700'
+                          }`}
+                        >
+                          🟡 ត្រួតថ្នាក់
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetDecision(s.id, 'graduated')}
+                          className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all text-center ${
+                            dec === 'graduated'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+                          }`}
+                        >
+                          🎓 បញ្ចប់
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSetDecision(s.id, 'dropped')}
+                          className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all text-center ${
+                            dec === 'dropped'
+                              ? 'bg-rose-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                          }`}
+                        >
+                          🔴 ឈប់រៀន
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {students.length === 0 && (
+                  <div className="py-8 text-center text-xs text-slate-400 border border-slate-200 rounded-xl">
+                    {loading ? 'កំពុងទាញយកទិន្នន័យសិស្ស និងពិន្ទុ...' : 'មិនមានសិស្សក្នុងថ្នាក់នេះទេ'}
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop Table (with horizontal + vertical scroll) */}
+              <div className="hidden md:block border border-slate-200 rounded-2xl overflow-x-auto overflow-y-auto shadow-xs max-h-[380px]">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold sticky top-0 z-10">
                     <tr>
