@@ -4,6 +4,7 @@ import { kvGet, kvSet } from '@/lib/kvService';
 import ExcelJS from 'exceljs';
 import { CAMBODIAN_PROVINCES, resolveAddress } from '@/data/cambodianAddresses';
 import { batchResolveAddresses } from '@/services/addressService';
+import { formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 
 export const STORAGE_KEY_GSHEET_WEBHOOK = 'school_gsheet_webhook_url';
 export const STORAGE_KEY_GSHEET_LAST_SYNC = 'school_gsheet_last_sync';
@@ -649,7 +650,7 @@ function buildRelationalSheets(data: Awaited<ReturnType<typeof gatherFullBackupD
         s.name_kh || '',
         s.name_en || '',
         s.gender || '',
-        s.dob || '',
+        formatDobDDMMYYYY(s.dob, ''),
         s.classes?.class_name || s.class_name || clsObj?.class_name || '',
         `=IF(G${r}="", "", IFERROR(INDEX(Classes!$E$2:$E$500, MATCH(G${r}, Classes!$B$2:$B$500, 0)), ""))`,
         s.contact_number || '',
@@ -828,7 +829,7 @@ function buildRelationalSheets(data: Awaited<ReturnType<typeof gatherFullBackupD
         t.full_name_kh || '',
         t.full_name_en || '',
         t.gender || '',
-        t.dob || '',
+        formatDobDDMMYYYY(t.dob, ''),
         t.phone || '',
         t.email || '',
         t.framework_code || '',

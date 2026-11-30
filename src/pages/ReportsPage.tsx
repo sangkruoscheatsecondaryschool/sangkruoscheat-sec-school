@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAcademicYear } from '@/hooks/useAcademicYear';
 import { useAuth } from '@/contexts/AuthContext';
 import { km } from '@/locales/km';
-import { toKhmerNum, formatKhmerDate } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
@@ -821,7 +821,7 @@ export function ReportsPage() {
         nameKh: stu.name_kh,
         nameEn: stu.name_en || '',
         gender: stu.gender,
-        dob: stu.dob ? formatKhmerDate(stu.dob) : '-',
+        dob: formatDobDDMMYYYY(stu.dob),
         className: stu.class_name || selectedClass,
         homeroomTeacher: currentClassObj?.homeroom || 'មិនទាន់កំណត់',
         rank: rankMap.get(stu.student_code) || 1,

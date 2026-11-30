@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { km } from '@/locales/km';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -633,7 +633,7 @@ export function StudentsPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs font-sans text-slate-600">
-                    {s.dob}
+                    {formatDobDDMMYYYY(s.dob)}
                   </TableCell>
                   <TableCell className="text-xs font-sans text-slate-600">
                     {s.contact_number || '-'}

@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { StudentWithClass } from '@/services/studentsService';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { useSchoolLogo } from '@/hooks/useSchoolLogo';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -579,7 +579,7 @@ function StudentCardFront({
             <div className="col-span-2 truncate">
               <span className="text-slate-400 text-[8px]">ថ្ងៃកំណើត៖ </span>
               <strong className="text-slate-800 font-mono text-[8.5px]">
-                {student.dob || '----/--/--'}
+                {formatDobDDMMYYYY(student.dob, '--/--/----')}
               </strong>
             </div>
           </div>

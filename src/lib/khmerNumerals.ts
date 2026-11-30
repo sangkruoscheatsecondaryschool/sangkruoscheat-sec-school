@@ -24,6 +24,31 @@ export function toArabicNum(str: string): string {
 }
 
 /**
+ * Formats a date string (YYYY-MM-DD, ISO, or DD/MM/YYYY) into dd-mm-yyyy format.
+ */
+export function formatDobDDMMYYYY(
+  dateStr: string | null | undefined,
+  fallback = '-'
+): string {
+  const raw = (dateStr || '').trim();
+  if (!raw) return fallback;
+
+  const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    return `${d.padStart(2, '0')}-${m.padStart(2, '0')}-${y}`;
+  }
+
+  const dmyMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const [, d, m, y] = dmyMatch;
+    return `${d.padStart(2, '0')}-${m.padStart(2, '0')}-${y}`;
+  }
+
+  return raw;
+}
+
+/**
  * Formats a date string (YYYY-MM-DD) into Khmer format (ថ្ងៃទី XX ខែ XX ឆ្នាំ XXXX)
  */
 export function formatKhmerDate(dateStr: string | null | undefined): string {

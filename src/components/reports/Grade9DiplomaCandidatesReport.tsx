@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getSchoolSettings } from '@/services/schoolSettingsService';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -198,7 +198,7 @@ export function Grade9DiplomaCandidatesReport({
                       <td className="border border-slate-800 px-2 py-1 text-left font-medium whitespace-nowrap">{s.name_kh}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left text-slate-600">{s.name_en || '-'}</td>
                       <td className="border border-slate-800 px-1.5 py-1">{s.gender}</td>
-                      <td className="border border-slate-800 px-2 py-1 tabular-nums">{s.dob || '-'}</td>
+                      <td className="border border-slate-800 px-2 py-1 tabular-nums">{formatDobDDMMYYYY(s.dob)}</td>
                       <td className="border border-slate-800 px-1.5 py-1 font-semibold">{s.class_name || '-'}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left text-[10px]">{pob}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left">{parents}</td>

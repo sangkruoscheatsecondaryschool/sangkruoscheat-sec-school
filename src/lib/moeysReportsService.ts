@@ -8,7 +8,7 @@ import { TermMonthItem, ScoreItem } from '@/services/scoresService';
 import { TimetableEntryItem } from '@/services/timetableService';
 import { TEACHER_FRAMEWORKS } from '@/services/salaryService';
 import { resolveAddress } from '@/data/cambodianAddresses';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 
 function downloadExcelFile(buffer: ArrayBuffer | Uint8Array, filename: string) {
   const blob = new Blob([buffer as any], {
@@ -326,7 +326,7 @@ export async function exportStaffDemographicsToExcel(params: {
       t.civil_servant_id || '-',
       t.name_kh,
       t.gender,
-      t.dob || '-',
+      formatDobDDMMYYYY(t.dob),
       t.framework || '-',
       rankText,
       specText,
@@ -415,7 +415,7 @@ export async function exportClassNominalRollToExcel(params: {
       s.student_code,
       s.name_kh,
       s.gender,
-      s.dob || '',
+      formatDobDDMMYYYY(s.dob, ''),
       s.class_name || '',
       enrollLabel,
       s.previous_grade || '',
@@ -984,7 +984,7 @@ export async function exportGrade9DiplomaCandidatesToExcel(params: {
       s.name_kh,
       s.name_en || '',
       s.gender,
-      s.dob || '',
+      formatDobDDMMYYYY(s.dob, ''),
       s.class_name || '',
       pob,
       parents,

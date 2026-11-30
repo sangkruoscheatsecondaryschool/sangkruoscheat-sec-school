@@ -7,7 +7,7 @@ import {
   ExcelImportReport,
   ParsedStudentRow,
 } from '@/lib/excelStudentService';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { STUDENT_CONDITION_LABELS } from '@/types/database.types';
 import {
   X,
@@ -350,7 +350,7 @@ export function StudentImportModal({ open, onClose, onImportSuccess }: StudentIm
                           </span>
                         </td>
                         <td className="px-3 py-2 text-center font-mono text-slate-600">
-                          {row.dob}
+                          {formatDobDDMMYYYY(row.dob)}
                         </td>
                         <td className="px-3 py-2 text-center font-bold text-slate-700">
                           {row.className}

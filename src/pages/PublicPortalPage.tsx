@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getActiveAcademicYearId } from '@/services/calendarService';
 import { km } from '@/locales/km';
-import { toKhmerNum, formatKhmerDate } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -888,7 +888,7 @@ export function PublicPortalPage() {
               </div>
               <div>
                 <span className="text-slate-500">{km.student.dob}៖ </span>
-                <strong className="font-sans text-slate-800">{reportData.student.dob ? formatKhmerDate(reportData.student.dob) : '-'}</strong>
+                <strong className="font-sans text-slate-800">{formatDobDDMMYYYY(reportData.student.dob)}</strong>
               </div>
               <div>
                 <span className="text-slate-500">{km.grading.selectClass}៖ </span>
@@ -1108,7 +1108,7 @@ export function PublicPortalPage() {
                     }}
                     className="text-[11px] font-bold text-blue-700 hover:underline font-sans"
                   >
-                    {sampleStudent.code} ({sampleStudent.dob})
+                    {sampleStudent.code} ({formatDobDDMMYYYY(sampleStudent.dob)})
                   </button>
                 </div>
               )}

@@ -12,6 +12,7 @@ import {
 } from '@/types/database.types';
 import { resolveAddress } from '@/data/cambodianAddresses';
 import { batchResolveAddresses } from '@/services/addressService';
+import { formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   normalizeExcelDate,
@@ -181,7 +182,7 @@ export async function exportStudentsToExcel(
       s.name_kh,
       s.name_en || '',
       s.gender,
-      s.dob,
+      formatDobDDMMYYYY(s.dob, ''),
       age,
       s.class?.class_name || (s as any).class_name || '',
       STUDENT_CONDITION_LABELS[cond],

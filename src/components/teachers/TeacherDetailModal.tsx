@@ -16,6 +16,7 @@ import {
   hasRankAndSalary,
 } from '@/services/salaryService';
 import { TeacherRecord } from './TeacherFormModal';
+import { formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import {
   X,
   Phone,
@@ -331,7 +332,7 @@ export function TeacherDetailModal({
                     <Calendar className="h-4 w-4 text-slate-400" />
                     <div>
                       <span className="text-[10px] text-slate-400 block">ថ្ងៃខែកំណើត</span>
-                      <span className="font-mono text-slate-800">{teacher.dob || '-'}</span>
+                      <span className="font-mono text-slate-800">{formatDobDDMMYYYY(teacher.dob)}</span>
                     </div>
                   </div>
 

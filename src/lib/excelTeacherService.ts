@@ -13,6 +13,7 @@ import {
 } from '@/services/salaryService';
 import { getOfficialSubjectNames } from '@/services/teachersService';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 
 export interface ParsedTeacherRow {
   rowNumber: number;
@@ -145,7 +146,7 @@ export async function exportTeachersToExcel(teachers: TeacherRecord[]) {
       t.name_kh,
       t.name_en || '',
       t.gender,
-      t.dob || '',
+      formatDobDDMMYYYY(t.dob, ''),
       t.phone || '',
       t.email || '',
       t.spec1 || '',

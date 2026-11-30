@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { getSchoolSettings } from '@/services/schoolSettingsService';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { TeacherRecord } from '@/services/teachersService';
@@ -233,7 +233,7 @@ export function StaffTeacherDemographicsReport({
                       </td>
                       <td className="border border-slate-800 px-2 py-1 text-left font-medium">{t.name_kh}</td>
                       <td className="border border-slate-800 px-1.5 py-1">{t.gender}</td>
-                      <td className="border border-slate-800 px-1.5 py-1 tabular-nums">{t.dob || '-'}</td>
+                      <td className="border border-slate-800 px-1.5 py-1 tabular-nums">{formatDobDDMMYYYY(t.dob)}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left">{t.framework || '-'}</td>
                       <td className="border border-slate-800 px-1.5 py-1">{rankStr}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left">

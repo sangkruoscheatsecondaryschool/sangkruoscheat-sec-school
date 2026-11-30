@@ -11,7 +11,7 @@ import {
 import { useAcademicYear } from '@/hooks/useAcademicYear';
 import { resolveAddress } from '@/data/cambodianAddresses';
 import { resolveAddressFromDb } from '@/services/addressService';
-import { toKhmerNum } from '@/lib/khmerNumerals';
+import { toKhmerNum, formatDobDDMMYYYY } from '@/lib/khmerNumerals';
 import {
   X,
   MapPin,
@@ -127,7 +127,7 @@ export function StudentDetailModal({ open, onClose, student, onEdit }: StudentDe
             <div>
               <span className="text-slate-500 block">ថ្ងៃខែឆ្នាំកំណើត {age !== null ? `(អាយុ ${toKhmerNum(age)} ឆ្នាំ)` : ''}</span>
               <span className="font-mono font-semibold text-slate-800 text-sm">
-                {student.dob || '—'}
+                {formatDobDDMMYYYY(student.dob, '—')}
               </span>
             </div>
             <div>
