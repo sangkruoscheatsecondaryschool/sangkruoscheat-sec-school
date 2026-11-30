@@ -24,7 +24,7 @@ function downloadExcelFile(buffer: ArrayBuffer | Uint8Array, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-const FONT_MOUL: Partial<ExcelJS.Font> = { name: 'Khmer OS Muol Light', size: 11, bold: true };
+const FONT_MOUL: Partial<ExcelJS.Font> = { name: 'Khmer OS Muol Light', size: 11 };
 const FONT_BOLD: Partial<ExcelJS.Font> = { name: 'Khmer OS Siemreap', size: 10, bold: true };
 const FONT_REGULAR: Partial<ExcelJS.Font> = { name: 'Khmer OS Siemreap', size: 10 };
 const BORDER_THIN: Partial<ExcelJS.Borders> = {

@@ -233,7 +233,7 @@ export async function exportEmisSubjectDistributionToExcel(params: {
     // Top Kingdom & MoEYS header
     ws.mergeCells('A1:O1');
     ws.getCell('A1').value = 'ព្រះរាជាណាចក្រកម្ពុជា';
-    ws.getCell('A1').font = { name: 'Khmer OS Muol Light', size: 12, bold: true };
+    ws.getCell('A1').font = { name: 'Khmer OS Muol Light', size: 12 };
     ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
 
     ws.mergeCells('A2:O2');
@@ -255,7 +255,7 @@ export async function exportEmisSubjectDistributionToExcel(params: {
 
     ws.mergeCells('A6:O6');
     ws.getCell('A6').value = `តារាងពិន្ទុតាមមុខវិជ្ជាសម្រាប់មធ្យមសិក្សា - ឆ្នាំសិក្សា ${toKhmerNum(academicYearName)}`;
-    ws.getCell('A6').font = { name: 'Khmer OS Muol Light', size: 12, bold: true };
+    ws.getCell('A6').font = { name: 'Khmer OS Muol Light', size: 12 };
     ws.getCell('A6').alignment = { horizontal: 'center', vertical: 'middle' };
 
     const secPrefix = gradeSectionPrefixes[dataset.gradeLevel] || toKhmerNum(idx + 1);

@@ -53,6 +53,7 @@
   }
   .font-moul {
     font-family: 'Moul', serif;
+    font-weight: 400 !important;
   }
   .font-siemreap,
   .font-kantumruy {
