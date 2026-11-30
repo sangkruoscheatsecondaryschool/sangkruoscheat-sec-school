@@ -267,6 +267,35 @@ function getGradeFromAvg50(avg50: number): { gradeKh: string; gradeEn: string } 
   return { gradeKh: 'ខ្សោយ', gradeEn: 'F' };
 }
 
+function getSubjectGradeLetter(scoreVal: number, maxScore: number): string {
+  const pct = maxScore > 0 ? (scoreVal / maxScore) * 100 : 0;
+  if (pct >= 90) return 'A';
+  if (pct >= 80) return 'B';
+  if (pct >= 70) return 'C';
+  if (pct >= 60) return 'D';
+  if (pct >= 50) return 'E';
+  return 'F';
+}
+
+function getGradeLetterClass(letter: string): string {
+  switch (letter) {
+    case 'A':
+      return 'text-emerald-700 bg-emerald-50/70 font-bold';
+    case 'B':
+      return 'text-blue-700 bg-blue-50/50 font-bold';
+    case 'C':
+      return 'text-sky-700 font-semibold';
+    case 'D':
+      return 'text-amber-700 font-semibold';
+    case 'E':
+      return 'text-orange-700 font-semibold';
+    case 'F':
+      return 'text-rose-600 bg-rose-50/70 font-bold';
+    default:
+      return 'text-slate-300';
+  }
+}
+
 function getGradeFromPct(pct: number): string {
   if (pct >= 90) return 'ល្អប្រសើរ';
   if (pct >= 80) return 'ល្អណាស់';
@@ -587,6 +616,17 @@ export function ReportsPage() {
     };
   };
 
+  // Subjects that actually have at least one entered score in the selected month for this class
+  const monthlyScoredSubjects = useMemo(() => {
+    if (!selectedMonth || classStudents.length === 0) return [];
+    return subjects.filter((subj) => {
+      if (!subj.id) return false;
+      return classStudents.some((stu) =>
+        scoreMap.has(`${stu.id}_${subj.id}_${selectedMonth}`)
+      );
+    });
+  }, [subjects, classStudents, selectedMonth, scoreMap]);
+
   // 1. Monthly Ranking Data
   const monthlyRankingData = useMemo(() => {
     const grade = currentClassObj?.grade_level || 7;
@@ -595,11 +635,25 @@ export function ReportsPage() {
         ? computeStudentMonthStats(stu.id, selectedMonth, grade)
         : { rawTotal: 0, maxTotal: 100, fullMax: 100, scoredMax: 0, avg50: 0 };
       const { gradeKh, gradeEn } = getGradeFromAvg50(st.avg50);
+      const subjectGrades: Record<string, string> = {};
+      if (selectedMonth) {
+        for (const subj of monthlyScoredSubjects) {
+          if (!subj.id) continue;
+          const val = scoreMap.get(`${stu.id}_${subj.id}_${selectedMonth}`);
+          if (val !== undefined) {
+            const max = getSubjectMaxForClass(subj, grade);
+            subjectGrades[subj.id] = getSubjectGradeLetter(val, max);
+          } else {
+            subjectGrades[subj.id] = '—';
+          }
+        }
+      }
       return {
         rank: 1,
         code: stu.student_code,
         name: stu.name_kh,
         gender: stu.gender,
+        subjectGrades,
         rawTotal: st.rawTotal,
         avg50: st.avg50,
         gradeKh,
@@ -607,7 +661,7 @@ export function ReportsPage() {
       };
     });
     return assignCompetitionRanks(rows, (r) => r.avg50);
-  }, [classStudents, selectedMonth, currentClassObj, subjects, scoreMap]);
+  }, [classStudents, selectedMonth, currentClassObj, subjects, monthlyScoredSubjects, scoreMap]);
 
   // 2. Semester Exam Result Data
   const semesterExamData = useMemo(() => {
@@ -987,6 +1041,10 @@ export function ReportsPage() {
   };
 
   const activeReport = REPORT_CATALOG.find((r) => r.id === activeReportId) || REPORT_CATALOG[0];
+  const effectivePaperSize =
+    activeReportId === 'monthly_ranking' && monthlyScoredSubjects.length >= 4
+      ? 'A4 Landscape'
+      : activeReport.paperSize;
   const isCustomReportView =
     activeReport.category === 'planning' ||
     activeReportId === 'year_end_subject_results' ||
@@ -1023,7 +1081,7 @@ export function ReportsPage() {
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={handlePrint} className="text-xs font-semibold">
             <Printer className="h-4 w-4 mr-1.5 text-slate-500" />
-            បោះពុម្ព ({activeReport.paperSize})
+            បោះពុម្ព ({effectivePaperSize})
           </Button>
         </div>
       </div>
@@ -1418,53 +1476,80 @@ export function ReportsPage() {
           {/* 1. MONTHLY RANKING */}
           {activeReportId === 'monthly_ranking' && (
             <div className="overflow-x-auto rounded-lg border border-slate-300 mb-6">
-              <table className="w-full text-xs text-left">
+              {monthlyScoredSubjects.length >= 4 && (
+                <style dangerouslySetInnerHTML={{ __html: `
+                  @media print {
+                    @page { size: A4 landscape; margin: 8mm; }
+                  }
+                ` }} />
+              )}
+              <table className="w-full text-xs print:text-[8.5pt] text-left">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
                   <tr>
-                    <th className="p-2.5 text-center w-14">ចំណាត់ថ្នាក់</th>
-                    <th className="p-2.5">អត្តលេខ</th>
-                    <th className="p-2.5">គោត្តនាម និងនាម</th>
-                    <th className="p-2.5 text-center">ភេទ</th>
-                    <th className="p-2.5 text-center">ពិន្ទុសរុប</th>
-                    <th className="p-2.5 text-center">មធ្យមភាគ (៥០)</th>
-                    <th className="p-2.5 text-center">និទ្ទេស</th>
-                    <th className="p-2.5 text-center">និទ្ទេសABC</th>
+                    <th className="p-2 print:p-1 text-center w-12">ចំណាត់ថ្នាក់</th>
+                    <th className="p-2 print:p-1 whitespace-nowrap">អត្តលេខ</th>
+                    <th className="p-2 print:p-1 whitespace-nowrap">គោត្តនាម និងនាម</th>
+                    <th className="p-2 print:p-1 text-center">ភេទ</th>
+                    {monthlyScoredSubjects.map((subj) => (
+                      <th
+                        key={subj.id}
+                        className="p-1.5 print:p-1 text-center text-[10.5px] print:text-[7.5pt] leading-tight min-w-[44px] border-l border-slate-200 bg-blue-50/40"
+                        title={subj.name}
+                      >
+                        {subj.name}
+                      </th>
+                    ))}
+                    <th className="p-2 print:p-1 text-center border-l border-slate-200 whitespace-nowrap">ពិន្ទុសរុប</th>
+                    <th className="p-2 print:p-1 text-center whitespace-nowrap">មធ្យមភាគ (៥០)</th>
+                    <th className="p-2 print:p-1 text-center whitespace-nowrap">និទ្ទេស</th>
+                    <th className="p-2 print:p-1 text-center whitespace-nowrap">និទ្ទេសABC</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {monthlyRankingData.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-6 text-center text-slate-400">
+                      <td colSpan={8 + monthlyScoredSubjects.length} className="p-6 text-center text-slate-400">
                         មិនមានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ
                       </td>
                     </tr>
                   ) : (
                     monthlyRankingData.map((r) => (
                       <tr key={r.code} className="hover:bg-slate-50/60">
-                        <td className="p-2.5 text-center font-bold font-sans">
+                        <td className="p-2 print:p-1 text-center font-bold font-sans">
                           {r.rank === 1 ? (
-                            <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-amber-400 text-slate-900 font-bold">
+                            <span className="inline-flex items-center justify-center h-6 w-6 print:h-5 print:w-5 rounded-full bg-amber-400 text-slate-900 font-bold">
                               {toKhmerNum(r.rank)}
                             </span>
                           ) : r.rank === 2 ? (
-                            <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-slate-300 text-slate-800 font-bold">
+                            <span className="inline-flex items-center justify-center h-6 w-6 print:h-5 print:w-5 rounded-full bg-slate-300 text-slate-800 font-bold">
                               {toKhmerNum(r.rank)}
                             </span>
                           ) : r.rank === 3 ? (
-                            <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-amber-700/60 text-white font-bold">
+                            <span className="inline-flex items-center justify-center h-6 w-6 print:h-5 print:w-5 rounded-full bg-amber-700/60 text-white font-bold">
                               {toKhmerNum(r.rank)}
                             </span>
                           ) : (
                             toKhmerNum(r.rank)
                           )}
                         </td>
-                        <td className="p-2.5 font-sans font-medium text-blue-700">{r.code}</td>
-                        <td className="p-2.5 font-semibold text-slate-900">{r.name}</td>
-                        <td className="p-2.5 text-center">{r.gender}</td>
-                        <td className="p-2.5 text-center font-sans text-slate-700">{toKhmerNum(r.rawTotal)}</td>
-                        <td className="p-2.5 text-center font-bold font-sans text-blue-800">{toKhmerNum(r.avg50)}</td>
-                        <td className="p-2.5 text-center font-semibold text-emerald-700">{r.gradeKh}</td>
-                        <td className="p-2.5 text-center font-bold font-sans text-slate-800">{r.gradeEn}</td>
+                        <td className="p-2 print:p-1 font-sans font-medium text-blue-700 whitespace-nowrap">{r.code}</td>
+                        <td className="p-2 print:p-1 font-semibold text-slate-900 whitespace-nowrap">{r.name}</td>
+                        <td className="p-2 print:p-1 text-center">{r.gender}</td>
+                        {monthlyScoredSubjects.map((subj) => {
+                          const letter = subj.id ? (r.subjectGrades[subj.id] || '—') : '—';
+                          return (
+                            <td
+                              key={subj.id}
+                              className={`p-1.5 print:p-1 text-center font-sans border-l border-slate-200 ${getGradeLetterClass(letter)}`}
+                            >
+                              {letter}
+                            </td>
+                          );
+                        })}
+                        <td className="p-2 print:p-1 text-center font-sans text-slate-700 border-l border-slate-200">{toKhmerNum(r.rawTotal)}</td>
+                        <td className="p-2 print:p-1 text-center font-bold font-sans text-blue-800">{toKhmerNum(r.avg50)}</td>
+                        <td className="p-2 print:p-1 text-center font-semibold text-emerald-700 whitespace-nowrap">{r.gradeKh}</td>
+                        <td className={`p-2 print:p-1 text-center font-sans ${getGradeLetterClass(r.gradeEn)}`}>{r.gradeEn}</td>
                       </tr>
                     ))
                   )}
