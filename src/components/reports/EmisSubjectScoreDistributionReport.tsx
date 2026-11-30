@@ -331,9 +331,7 @@ export function EmisSubjectScoreDistributionReport({
             <div className="h-[2.4em]" aria-hidden="true" />
             <p className="text-slate-500 mb-0.5">បានឃើញ និងឯកភាព</p>
             <p className="font-bold text-slate-900">នាយកសាលា</p>
-            <div className="h-10 flex items-end justify-center">
-              <span className="text-slate-700 font-medium">{school.principal_name_kh || ''}</span>
-            </div>
+            <div className="h-10" />
           </div>
           <div>
             <p className="text-slate-500 text-[11px] mb-0.5">

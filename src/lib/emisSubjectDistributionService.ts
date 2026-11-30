@@ -339,11 +339,6 @@ export async function exportEmisSubjectDistributionToExcel(params: {
       ws.getCell(`A${currentRow + 1}`).value = 'នាយកសាលា';
       ws.getCell(`A${currentRow + 1}`).alignment = { horizontal: 'center' };
       ws.getCell(`A${currentRow + 1}`).font = { name: 'Khmer OS Siemreap', size: 10, bold: true };
-
-      ws.mergeCells(`A${currentRow + 4}:E${currentRow + 4}`);
-      ws.getCell(`A${currentRow + 4}`).value = principalNameKh;
-      ws.getCell(`A${currentRow + 4}`).alignment = { horizontal: 'center' };
-      ws.getCell(`A${currentRow + 4}`).font = { name: 'Khmer OS Siemreap', size: 10, bold: true };
     }
 
     ws.columns = [

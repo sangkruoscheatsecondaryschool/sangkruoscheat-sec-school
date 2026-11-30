@@ -491,7 +491,6 @@ export function StudentAgeDemographicsReport({
             <p>បានឃើញ និងឯកភាព</p>
             <p className="font-moul pt-1 text-slate-900">នាយកសាលា</p>
             <div className="h-16" />
-            <p className="font-moul text-slate-900">{school.principal_name_kh || '........................................'}</p>
           </div>
 
           <div>

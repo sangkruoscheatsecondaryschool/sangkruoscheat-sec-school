@@ -789,9 +789,7 @@ export function TimetablePage() {
               <div className="h-[2.8em]" aria-hidden="true" />
               <p className="text-slate-500 mb-0.5">បានឃើញ និងឯកភាព</p>
               <p className="font-moul text-slate-900">{km.publicPortal.principalSignature}</p>
-              <div className="h-14 print:h-12 flex items-end justify-center">
-                <span className="font-medium font-moul indent-14">{getSchoolSettings().principal_name_kh || ''}</span>
-              </div>
+              <div className="h-14 print:h-12" />
             </div>
             <div>
               <p className="text-slate-500 text-[11px] print:text-[7.5pt] mb-0.5">

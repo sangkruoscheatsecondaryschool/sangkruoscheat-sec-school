@@ -417,9 +417,7 @@ export function YearEndSubjectResultsReport({
               <div className="h-[2.8em]" aria-hidden="true" />
               <p className="mb-0.5">បានឃើញ និងឯកភាព</p>
               <p className="font-moul text-xs sm:text-[13px]">នាយកសាលា</p>
-              <div className="h-14 flex items-end justify-center">
-                <span className="font-moul indent-14 text-slate-800">{school.principal_name_kh || ''}</span>
-              </div>
+              <div className="h-14" />
             </div>
 
             {/* Right: Preparer */}

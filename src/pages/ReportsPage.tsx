@@ -2413,9 +2413,7 @@ export function ReportsPage() {
                     <p className="font-moul text-xs print:text-[9pt] text-slate-900">
                       {km.publicPortal.principalSignature}
                     </p>
-                    <div className="h-16 print:h-16 flex items-end justify-center">
-                      <span className="text-slate-800 font-moul indent-14">{schoolSettings.principal_name_kh || ''}</span>
-                    </div>
+                    <div className="h-16 print:h-16" />
                   </div>
                   <div>
                     <p className="text-slate-600 text-[11px] print:text-[7.5pt] mb-0.5">
@@ -2443,9 +2441,7 @@ export function ReportsPage() {
               <div className="h-[2.8em]" aria-hidden="true" />
               <p className="mb-0.5">បានឃើញ និងឯកភាព</p>
               <p className="font-moul text-slate-900">{km.publicPortal.principalSignature}</p>
-              <div className="h-14 print:h-12 flex items-end justify-center">
-                <span className="font-moul font-medium indent-14">{getSchoolSettings().principal_name_kh || ''}</span>
-              </div>
+              <div className="h-14 print:h-12" />
             </div>
             <div>
               <p className="text-[11px] print:text-[7.5pt] mb-0.5">

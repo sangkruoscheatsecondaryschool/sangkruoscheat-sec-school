@@ -1008,7 +1008,6 @@ export function PublicPortalPage() {
                 <div className="h-16 flex items-center justify-center">
                   <span className="text-[10px] text-slate-300 italic">(ហត្ថលេខា និងត្រា)</span>
                 </div>
-                <p className="font-moul text-xs text-slate-800">{reportData.school?.principal_name_kh || school.principal_name_kh || ''}</p>
               </div>
 
               <div>

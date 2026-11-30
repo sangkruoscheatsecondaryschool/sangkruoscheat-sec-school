@@ -1133,7 +1133,6 @@ export function AttendancePage() {
                 <p className="font-bold text-slate-800">បានឃើញ និងឯកភាព</p>
                 <p className="font-semibold text-slate-700 mt-0.5">នាយកសាលា</p>
                 <div className="h-14"></div>
-                <p className="font-moul text-slate-900 text-sm indent-14">{getSchoolSettings().principal_name_kh}</p>
               </div>
               <div>
                 <p className="text-slate-600 text-[11px] print:text-[7.5pt] mb-0.5">

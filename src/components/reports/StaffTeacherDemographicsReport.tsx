@@ -259,7 +259,7 @@ export function StaffTeacherDemographicsReport({
               <div className="h-[2.4em]" aria-hidden="true" />
               <p>បានឃើញ និងឯកភាព</p>
               <p className="font-moul mt-0.5">នាយកសាលា</p>
-              <div className="h-12 flex items-end justify-center font-moul indent-14">{school.principal_name_kh || ''}</div>
+              <div className="h-12" />
             </div>
             <div>
               <p>ថ្ងៃ........................ ខែ.................. ឆ្នាំ.......... ....ស័ក ព.ស.២៥......</p>

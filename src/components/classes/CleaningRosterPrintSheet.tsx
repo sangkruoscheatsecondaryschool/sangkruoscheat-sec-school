@@ -24,7 +24,6 @@ const SHORT_DAY_LABELS = [
 
 export function CleaningRosterPrintSheet({
   schoolNameKh,
-  principalNameKh,
   className,
   homeroomTeacher,
   academicYearName,
@@ -154,9 +153,7 @@ export function CleaningRosterPrintSheet({
           <div className="h-[2.4em]" aria-hidden="true" />
           <p className="font-bold text-slate-900">បានឃើញ និងឯកភាព</p>
           <p className="font-moul text-blue-800 mt-0.5">នាយកសាលា</p>
-          <div className="h-12 flex items-end justify-center font-moul text-xs text-blue-900">
-            {principalNameKh || ''}
-          </div>
+          <div className="h-12" />
         </div>
 
         <div>
