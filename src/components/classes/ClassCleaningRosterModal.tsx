@@ -20,6 +20,7 @@ import {
 } from '@/services/classMonitorService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
+import { CleaningRosterPrintSheet } from '@/components/classes/CleaningRosterPrintSheet';
 import { toKhmerNum } from '@/lib/khmerNumerals';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -581,9 +582,17 @@ export function ClassCleaningRosterModal({
         PRINT PORTAL (Renders cleanly outside #root during window.print)
         ───────────────────────────────────────────────────────────────────────────── */}
     {createPortal(
-      <div id="cleaning-roster-portal-print" className="hidden print:block bg-white text-slate-900 space-y-3">
+      <div id="cleaning-roster-portal-print" className="hidden print:block bg-white text-slate-900">
         <style>{`
           @media print {
+            @page {
+              size: A4 portrait;
+              margin: 10mm;
+            }
+            body {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
             #root {
               display: none !important;
             }
@@ -595,80 +604,17 @@ export function ClassCleaningRosterModal({
           }
         `}</style>
 
-        {/* Header */}
-        <div className="text-center space-y-1 border-b border-slate-300 pb-2.5">
-          <p className="text-xs font-semibold text-slate-600 font-sans">
-            {school.ministry_line_kh || 'ព្រះរាជាណាចក្រកម្ពុជា • ជាតិ សាសនា ព្រះមហាក្សត្រ'}
-          </p>
-          <h2 className="text-base font-bold font-moul text-slate-900">
-            {school.school_name_kh || 'វិទ្យាល័យ / អនុវិទ្យាល័យ'}
-          </h2>
-          <h3 className="text-sm font-bold font-moul text-blue-900">
-            តារាងវេនសម្អាតបន្ទប់រៀន - ថ្នាក់ {classroom.class_name}
-          </h3>
-          <p className="text-xs text-slate-600 font-sans">
-            គ្រូបន្ទុកថ្នាក់៖ <strong>{classroom.homeroom}</strong> • ឆ្នាំសិក្សា <strong>{academicYearName}</strong>
-          </p>
-        </div>
-
-        {/* 6-Day Duty Tables Grid */}
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          {DEFAULT_DAYS.map((d, idx) => {
-            const grp = groups[idx];
-            const leaderName = getStudentName(grp?.leaderStudentId);
-            const deputyName = getStudentName(grp?.deputyStudentId);
-            const members = grp?.memberStudentIds?.map((id) => getStudentName(id)) || [];
-
-            return (
-              <div key={d.dayOfWeek} className="border border-slate-300 rounded-xl overflow-hidden break-inside-avoid">
-                <div className="bg-slate-100 px-3 py-1 border-b border-slate-300 flex items-center justify-between font-bold text-slate-900 font-moul text-[11px]">
-                  <span>{d.dayNameKh}</span>
-                  <span className="font-sans text-[10px] text-slate-500 font-normal">
-                    ({toKhmerNum(members.length + (grp?.leaderStudentId ? 1 : 0) + (grp?.deputyStudentId ? 1 : 0))} នាក់)
-                  </span>
-                </div>
-
-                <div className="p-2 space-y-1 text-[11px]">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
-                    <span className="text-slate-500 font-medium">👑 ប្រធានក្រុម៖</span>
-                    <strong className="text-blue-900">{leaderName}</strong>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
-                    <span className="text-slate-500 font-medium">🥈 អនុប្រធាន៖</span>
-                    <strong className="text-slate-800">{deputyName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 font-medium block mb-0.5">👥 សមាជិកក្រុម៖</span>
-                    <div className="flex flex-wrap gap-1">
-                      {members.length > 0 ? (
-                        members.map((m, mIdx) => (
-                          <span key={mIdx} className="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] text-slate-700">
-                            {m}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-slate-400 italic text-[10px]">គ្មានសមាជិក</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Footer Signatures */}
-        <div className="pt-4 grid grid-cols-2 text-center text-xs break-inside-avoid">
-          <div>
-            <p className="font-semibold text-slate-600">បានឃើញ និងឯកភាព</p>
-            <p className="font-moul text-slate-900 mt-1">នាយកសាលា</p>
-          </div>
-          <div>
-            <p className="font-semibold text-slate-600">ថ្ងៃទី........ ខែ........ ឆ្នាំ ២០២...</p>
-            <p className="font-moul text-slate-900 mt-1">គ្រូបន្ទុកថ្នាក់</p>
-            <p className="font-bold text-slate-800 mt-8">{classroom.homeroom}</p>
-          </div>
-        </div>
+        <CleaningRosterPrintSheet
+          schoolNameKh={school.school_name_kh}
+          principalNameKh={school.principal_name_kh}
+          className={classroom.class_name}
+          homeroomTeacher={classroom.homeroom}
+          academicYearName={academicYearName}
+          totalStudents={students.length}
+          femaleStudents={students.filter((s) => s.gender === 'ស្រី' || s.gender === 'female' || s.gender === 'F').length}
+          groups={groups}
+          getStudentName={getStudentName}
+        />
       </div>,
       document.body
     )}
