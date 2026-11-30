@@ -12,6 +12,7 @@ import {
   fetchCleaningRoster,
   saveCleaningRoster,
   autoDistributeCleaningGroups,
+  createEmptyCleaningGroups,
   analyzeCleaningRosterDuplicates,
   deduplicateCleaningGroups,
 } from '@/services/cleaningRosterService';
@@ -146,12 +147,7 @@ export function CleaningRosterPage() {
         if (savedRoster && savedRoster.groups && savedRoster.groups.length === 6) {
           setGroups(savedRoster.groups);
         } else {
-          const excluded = savedLeadership.excludeLeadersFromCleaning
-            ? getLeaderStudentIds(savedLeadership)
-            : [];
-          setGroups(
-            autoDistributeCleaningGroups(activeStus, selectedClass.class_name, excluded)
-          );
+          setGroups(createEmptyCleaningGroups());
         }
       })
       .finally(() => {

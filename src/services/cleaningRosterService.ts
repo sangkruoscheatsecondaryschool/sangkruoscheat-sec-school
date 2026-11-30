@@ -36,6 +36,21 @@ export const DEFAULT_DUTIES = [
   'បិទភ្លើង កង្ហារ និងបង្អួចមុនចេញ',
 ];
 
+/**
+ * Create 6 empty day duty groups (Monday-Saturday) without auto-assigning students.
+ */
+export function createEmptyCleaningGroups(): DailyDutyGroup[] {
+  return DEFAULT_DAYS.map((d) => ({
+    dayOfWeek: d.dayOfWeek,
+    dayNameKh: d.dayNameKh,
+    groupNameKh: d.groupNameKh,
+    leaderStudentId: null,
+    deputyStudentId: null,
+    memberStudentIds: [],
+    duties: [...DEFAULT_DUTIES],
+  }));
+}
+
 export async function fetchCleaningRoster(classId: string): Promise<ClassCleaningRoster | null> {
   if (!classId) return null;
   return kvGet<ClassCleaningRoster | null>(`cleaning_roster_${classId}`, null);

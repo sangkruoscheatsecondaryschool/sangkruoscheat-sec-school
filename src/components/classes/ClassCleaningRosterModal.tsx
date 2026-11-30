@@ -10,6 +10,7 @@ import {
   fetchCleaningRoster,
   saveCleaningRoster,
   autoDistributeCleaningGroups,
+  createEmptyCleaningGroups,
   analyzeCleaningRosterDuplicates,
   deduplicateCleaningGroups,
 } from '@/services/cleaningRosterService';
@@ -87,7 +88,7 @@ export function ClassCleaningRosterModal({
         if (existingRoster && existingRoster.groups && existingRoster.groups.length === 6) {
           setGroups(existingRoster.groups);
         } else {
-          setGroups(autoDistributeCleaningGroups(stuList, classroom.class_name, excluded));
+          setGroups(createEmptyCleaningGroups());
         }
       } catch (err) {
         console.error('Failed to load cleaning roster:', err);
