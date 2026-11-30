@@ -1,6 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useBlocker } from 'react-router-dom';
 import { km } from '@/locales/km';
 import { toKhmerNum } from '@/lib/khmerNumerals';
+import { UnsavedChangesDialog } from '@/components/common/UnsavedChangesDialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
@@ -99,8 +101,18 @@ export function ScoreEntryPage() {
 
   // Key-value store of scores: key = studentId -> score_value
   const [scoresDb, setScoresDb] = useState<Record<string, number | null>>({});
+  // Server-persisted snapshot to accurately detect unsaved changes (even after keypad/excel apply)
+  const [savedScoresSnapshot, setSavedScoresSnapshot] = useState<Record<string, number | null>>({});
   // Local inputs state for fast typing: key = studentId -> string
   const [localInputs, setLocalInputs] = useState<Record<string, string>>({});
+
+  // Unsaved-changes guard states (MS Office style Save / Don't Save / Cancel)
+  const [pendingFilterChange, setPendingFilterChange] = useState<{
+    type: 'class' | 'subject' | 'month';
+    value: string;
+  } | null>(null);
+  const [savingBeforeLeave, setSavingBeforeLeave] = useState(false);
+  const bypassBlockerRef = useRef(false);
 
   // Modals state
   const [keypadOpen, setKeypadOpen] = useState(false);
@@ -205,6 +217,7 @@ export function ScoreEntryPage() {
   useEffect(() => {
     if (!selectedTermMonthId || !selectedSubjectId || eligibleStudents.length === 0) {
       setScoresDb({});
+      setSavedScoresSnapshot({});
       setLocalInputs({});
       return;
     }
@@ -218,6 +231,7 @@ export function ScoreEntryPage() {
           studentIds
         );
         setScoresDb(existing);
+        setSavedScoresSnapshot(existing);
 
         const newInputs: Record<string, string> = {};
         studentIds.forEach((id) => {
@@ -399,6 +413,39 @@ export function ScoreEntryPage() {
   const maxRecordedScore = validScores.length > 0 ? Math.max(...validScores) : 0;
   const minRecordedScore = validScores.length > 0 ? Math.min(...validScores) : 0;
 
+  // Unsaved edits detection & navigation/tab-close guards
+  const dirtyCount = useMemo(() => {
+    if (isLockedForCurrentUser || !canEditCurrentSubject) return 0;
+    return studentRecords.filter((r) => {
+      const currentVal = r.score ?? null;
+      const savedVal = savedScoresSnapshot[r.id] ?? null;
+      if (currentVal === null && savedVal === null) return false;
+      if (currentVal === null || savedVal === null) return true;
+      return Math.abs(currentVal - savedVal) > 0.001;
+    }).length;
+  }, [studentRecords, savedScoresSnapshot, isLockedForCurrentUser, canEditCurrentSubject]);
+
+  const hasUnsavedChanges = dirtyCount > 0;
+
+  // Browser tab close / reload warning
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  // In-app route navigation / browser Back-button blocker
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !bypassBlockerRef.current &&
+      hasUnsavedChanges &&
+      currentLocation.pathname !== nextLocation.pathname
+  );
+
   // Handlers
   const handleInputChange = (studentId: string, val: string) => {
     if (isLockedForCurrentUser || !canEditCurrentSubject) return;
@@ -414,18 +461,18 @@ export function ScoreEntryPage() {
     setLocalInputs((prev) => ({ ...prev, [studentId]: score !== null ? String(score) : '' }));
   };
 
-  const handleSaveAll = async () => {
+  const handleSaveAll = async (): Promise<boolean> => {
     if (isLockedForCurrentUser) {
       alert(`ការបញ្ចូលពិន្ទុត្រូវបានចាក់សោរ! ${lockEvaluation.reason}`);
-      return;
+      return false;
     }
     if (!canEditCurrentSubject) {
       alert('លោកគ្រូ-អ្នកគ្រូគ្មានសិទ្ធិបញ្ចូលពិន្ទុសម្រាប់មុខវិជ្ជានេះទេ!');
-      return;
+      return false;
     }
     if (!selectedSubjectId || !selectedTermMonthId) {
       alert('សូមជ្រើសរើសមុខវិជ្ជា និងខែប្រឡងជាមុន!');
-      return;
+      return false;
     }
 
     const newDb = { ...scoresDb };
@@ -446,11 +493,72 @@ export function ScoreEntryPage() {
 
     const ok = await saveBatchScores(payload);
     if (ok) {
+      setSavedScoresSnapshot(newDb);
       setSavedSuccess(true);
       showToast('រក្សាទុកទិន្នន័យក្នុងម៉ាស៊ីនមេដោយជោគជ័យ');
       setTimeout(() => setSavedSuccess(false), 3000);
+      return true;
     } else {
       showToast('មានបញ្ហាក្នុងការរក្សាទុកទិន្នន័យ');
+      return false;
+    }
+  };
+
+  const applyFilterChange = (change: { type: 'class' | 'subject' | 'month'; value: string }) => {
+    setLocalInputs({});
+    if (change.type === 'class') setSelectedClassId(change.value);
+    else if (change.type === 'subject') setSelectedSubjectId(change.value);
+    else if (change.type === 'month') setSelectedTermMonthId(change.value);
+  };
+
+  const requestFilterChange = (type: 'class' | 'subject' | 'month', value: string) => {
+    if (
+      (type === 'class' && value === selectedClassId) ||
+      (type === 'subject' && value === selectedSubjectId) ||
+      (type === 'month' && value === selectedTermMonthId)
+    ) {
+      return;
+    }
+    if (hasUnsavedChanges) {
+      setPendingFilterChange({ type, value });
+    } else {
+      applyFilterChange({ type, value });
+    }
+  };
+
+  const handleUnsavedSaveAndContinue = async () => {
+    setSavingBeforeLeave(true);
+    try {
+      const ok = await handleSaveAll();
+      if (!ok) return;
+      if (pendingFilterChange) {
+        const next = pendingFilterChange;
+        setPendingFilterChange(null);
+        applyFilterChange(next);
+      } else if (blocker.state === 'blocked') {
+        bypassBlockerRef.current = true;
+        blocker.proceed();
+      }
+    } finally {
+      setSavingBeforeLeave(false);
+    }
+  };
+
+  const handleUnsavedDiscardAndContinue = () => {
+    if (pendingFilterChange) {
+      const next = pendingFilterChange;
+      setPendingFilterChange(null);
+      applyFilterChange(next);
+    } else if (blocker.state === 'blocked') {
+      bypassBlockerRef.current = true;
+      blocker.proceed();
+    }
+  };
+
+  const handleUnsavedCancel = () => {
+    setPendingFilterChange(null);
+    if (blocker.state === 'blocked') {
+      blocker.reset();
     }
   };
 
@@ -556,12 +664,14 @@ export function ScoreEntryPage() {
           <Button
             size="sm"
             disabled={isLockedForCurrentUser || !canEditCurrentSubject}
-            onClick={handleSaveAll}
+            onClick={() => void handleSaveAll()}
             className={`text-xs font-semibold text-white shadow-xs transition-all ${
               isLockedForCurrentUser || !canEditCurrentSubject
                 ? 'bg-slate-400 cursor-not-allowed'
                 : savedSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700'
+                : hasUnsavedChanges
+                ? 'bg-amber-600 hover:bg-amber-700 ring-2 ring-amber-300'
                 : 'bg-blue-700 hover:bg-blue-800'
             }`}
           >
@@ -573,7 +683,9 @@ export function ScoreEntryPage() {
             ) : (
               <>
                 <Save className="h-4 w-4 mr-1.5" />
-                {km.grading.saveAll}
+                {hasUnsavedChanges
+                  ? `រក្សាទុក (${toKhmerNum(dirtyCount)})`
+                  : km.grading.saveAll}
               </>
             )}
           </Button>
@@ -648,10 +760,7 @@ export function ScoreEntryPage() {
               </label>
               <Select
                 value={selectedClassId}
-                onChange={(e) => {
-                  setSelectedClassId(e.target.value);
-                  setLocalInputs({});
-                }}
+                onChange={(e) => requestFilterChange('class', e.target.value)}
                 className="text-xs"
               >
                 {allowedClasses.map((cls) => {
@@ -676,10 +785,7 @@ export function ScoreEntryPage() {
               </label>
               <Select
                 value={selectedSubjectId}
-                onChange={(e) => {
-                  setSelectedSubjectId(e.target.value);
-                  setLocalInputs({});
-                }}
+                onChange={(e) => requestFilterChange('subject', e.target.value)}
                 className="text-xs"
               >
                 {allowedSubjects.map((subj) => (
@@ -697,10 +803,7 @@ export function ScoreEntryPage() {
               </label>
               <Select
                 value={selectedTermMonthId}
-                onChange={(e) => {
-                  setSelectedTermMonthId(e.target.value);
-                  setLocalInputs({});
-                }}
+                onChange={(e) => requestFilterChange('month', e.target.value)}
                 className={`text-xs ${
                   currentPeriod.isSemesterExam
                     ? 'border-amber-400 bg-amber-50/40 text-amber-900 font-bold'
@@ -1243,12 +1346,14 @@ export function ScoreEntryPage() {
             type="button"
             size="sm"
             disabled={isLockedForCurrentUser || !canEditCurrentSubject}
-            onClick={handleSaveAll}
+            onClick={() => void handleSaveAll()}
             className={`h-9 px-3.5 text-xs font-bold text-white shadow-sm ${
               isLockedForCurrentUser || !canEditCurrentSubject
                 ? 'bg-slate-400 cursor-not-allowed'
                 : savedSuccess
                 ? 'bg-emerald-600 hover:bg-emerald-700'
+                : hasUnsavedChanges
+                ? 'bg-amber-600 hover:bg-amber-700'
                 : 'bg-blue-700 hover:bg-blue-800'
             }`}
           >
@@ -1260,12 +1365,23 @@ export function ScoreEntryPage() {
             ) : (
               <>
                 <Save className="h-4 w-4 mr-1" />
-                រក្សាទុកពិន្ទុ
+                {hasUnsavedChanges ? `រក្សាទុក (${toKhmerNum(dirtyCount)})` : 'រក្សាទុកពិន្ទុ'}
               </>
             )}
           </Button>
         </div>
       </div>
+
+      {/* MS Office-style Unsaved Changes Confirmation Dialog */}
+      <UnsavedChangesDialog
+        open={blocker.state === 'blocked' || pendingFilterChange !== null}
+        dirtyCount={dirtyCount}
+        saving={savingBeforeLeave}
+        contextLabel={`${currentClass?.class_name ? `ថ្នាក់ ${currentClass.class_name}` : ''} • ${currentSubject.nameKh} • ${currentPeriod.nameKh}`.trim()}
+        onSaveAndContinue={() => void handleUnsavedSaveAndContinue()}
+        onDiscardAndContinue={handleUnsavedDiscardAndContinue}
+        onCancel={handleUnsavedCancel}
+      />
     </div>
   );
 }

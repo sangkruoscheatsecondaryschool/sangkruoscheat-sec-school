@@ -1,4 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
+  Outlet,
+  Route,
+  Navigate,
+} from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -66,153 +73,165 @@ function RootIndexRedirect() {
   return <Navigate to="/public" replace />;
 }
 
+function RootShell() {
+  return (
+    <>
+      <Outlet />
+      <PwaInstallPrompt />
+    </>
+  );
+}
+
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<RootShell />}>
+      {/* 0. Default Root Redirect: Authenticated -> /dashboard, Guest -> /public */}
+      <Route path="/" element={<RootIndexRedirect />} />
+
+      {/* 1. Login Page (standalone, no layout) */}
+      <Route path="/login" element={<LoginPage />} />
+
+      {/* 2. Public Portal (No login required, gallery + student search) */}
+      <Route path="/public" element={<PublicLayout />}>
+        <Route index element={<PublicPortalPage />} />
+        <Route path="gallery" element={<PublicGalleryPage />} />
+        <Route path="gallery/:category" element={<PublicGalleryPage />} />
+      </Route>
+
+      {/* 3. Authenticated Staff & Admin Portal (Requires login) */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route
+          path="/students"
+          element={
+            <ProtectedRoute requireHomeroomOrAdmin>
+              <StudentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/cleaning-roster"
+          element={
+            <ProtectedRoute requireHomeroomOrAdmin>
+              <CleaningRosterPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/timetable" element={<TimetablePage />} />
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute requireHomeroomOrAdmin>
+              <ReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/statistics"
+          element={
+            <ProtectedRoute requireHomeroomOrAdmin>
+              <StatisticsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Teaching privilege protected routes */}
+        <Route
+          path="/scores"
+          element={
+            <ProtectedRoute requireTeacher>
+              <ScoreEntryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute requireTeacher>
+              <AttendancePage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin / Principal management routes */}
+        <Route
+          path="/teachers"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <TeachersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assignments"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <TeacherAssignmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/teacher-assignments" element={<Navigate to="/assignments" replace />} />
+        <Route
+          path="/classes"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <ClassesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendar"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <CalendarPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/subjects"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <SubjectsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Super Admin ONLY route */}
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
+      {/* Fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Route>
+  )
+);
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* 0. Default Root Redirect: Authenticated -> /dashboard, Guest -> /public */}
-            <Route path="/" element={<RootIndexRedirect />} />
-
-            {/* 1. Login Page (standalone, no layout) */}
-            <Route path="/login" element={<LoginPage />} />
-
-            {/* 2. Public Portal (No login required, gallery + student search) */}
-            <Route path="/public" element={<PublicLayout />}>
-              <Route index element={<PublicPortalPage />} />
-              <Route path="gallery" element={<PublicGalleryPage />} />
-              <Route path="gallery/:category" element={<PublicGalleryPage />} />
-            </Route>
-
-            {/* 3. Authenticated Staff & Admin Portal (Requires login) */}
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route
-                path="/students"
-                element={
-                  <ProtectedRoute requireHomeroomOrAdmin>
-                    <StudentsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/cleaning-roster"
-                element={
-                  <ProtectedRoute requireHomeroomOrAdmin>
-                    <CleaningRosterPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/timetable" element={<TimetablePage />} />
-              <Route
-                path="/reports"
-                element={
-                  <ProtectedRoute requireHomeroomOrAdmin>
-                    <ReportsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/statistics"
-                element={
-                  <ProtectedRoute requireHomeroomOrAdmin>
-                    <StatisticsPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Teaching privilege protected routes */}
-              <Route
-                path="/scores"
-                element={
-                  <ProtectedRoute requireTeacher>
-                    <ScoreEntryPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/attendance"
-                element={
-                  <ProtectedRoute requireTeacher>
-                    <AttendancePage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Admin / Principal management routes */}
-              <Route
-                path="/teachers"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <TeachersPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/assignments"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <TeacherAssignmentsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/teacher-assignments" element={<Navigate to="/assignments" replace />} />
-              <Route
-                path="/classes"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <ClassesPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/calendar"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <CalendarPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/subjects"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <SubjectsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'principal', 'secretary', 'assistant']}>
-                    <SettingsPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Super Admin ONLY route */}
-              <Route
-                path="/users"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <UsersPage />
-                  </ProtectedRoute>
-                }
-              />
-            </Route>
-
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          <PwaInstallPrompt />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>
   );
