@@ -138,22 +138,6 @@ export function computeAgeDemographics(
       return;
     }
 
-    // Determine exact age as of Academic Year start date (e.g. 2026-11-01)
-    const computedAge = calculateStudentAge(s.dob, refStartDate);
-    const rawAge = computedAge !== null ? computedAge : parseInt(refStartDate.slice(0, 4), 10) - 2011;
-
-    let targetKey: '12' | '13' | '14' | '15' | '16' | '17' | '18' | '19+';
-    if (rawAge <= 12) {
-      targetKey = '12';
-    } else if (rawAge >= 19) {
-      targetKey = '19+';
-    } else {
-      targetKey = String(rawAge) as any;
-    }
-
-    const row = rowsMap[targetKey];
-    if (!row) return;
-
     // Determine grade level (7, 8, 9)
     let grade = s.grade_level;
     if (!grade && s.class_name) {
@@ -166,6 +150,38 @@ export function computeAgeDemographics(
 
     const isFemale = s.gender === 'ស្រី' || s.gender === 'female' || s.gender === 'F';
     const isRepeating = s.enrollment_type === 'repeating';
+
+    // Determine exact age as of Academic Year start date (e.g. 2026-11-01)
+    const computedAge = calculateStudentAge(s.dob, refStartDate);
+    const rawAge = computedAge !== null ? computedAge : parseInt(refStartDate.slice(0, 4), 10) - 2011;
+
+    // MoEYS Dark Cells rule: clamp underage students into the minimum valid unblocked age row
+    // so no student is ever hidden inside a dark cell while keeping totals 100% consistent.
+    const minValidAge =
+      grade === 7
+        ? isRepeating
+          ? 13
+          : 12
+        : grade === 8
+        ? isRepeating
+          ? 14
+          : 13
+        : isRepeating
+        ? 15
+        : 14;
+    const effectiveAge = Math.max(rawAge, minValidAge);
+
+    let targetKey: '12' | '13' | '14' | '15' | '16' | '17' | '18' | '19+';
+    if (effectiveAge <= 12) {
+      targetKey = '12';
+    } else if (effectiveAge >= 19) {
+      targetKey = '19+';
+    } else {
+      targetKey = String(effectiveAge) as any;
+    }
+
+    const row = rowsMap[targetKey];
+    if (!row) return;
 
     if (grade === 7) {
       if (isRepeating) {
