@@ -30,6 +30,7 @@ import {
   AlertTriangle,
   RotateCcw,
   QrCode,
+  MoreVertical,
 } from 'lucide-react';
 import {
   Student,
@@ -773,11 +774,11 @@ export function StudentsPage() {
                             : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                         }`}
                       >
-                        <Plus
-                          className={`h-4 w-4 transition-transform duration-150 ${
-                            expandedActionRowId === s.id ? 'rotate-45' : ''
-                          }`}
-                        />
+                        {expandedActionRowId === s.id ? (
+                          <X className="h-4 w-4" />
+                        ) : (
+                          <MoreVertical className="h-4 w-4" />
+                        )}
                       </button>
                     </div>
                   </TableCell>
