@@ -370,7 +370,7 @@ export async function exportClassNominalRollToExcel(params: {
     pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
 
-  addOfficialTopHeader(sheet, 13, {
+  addOfficialTopHeader(sheet, 12, {
     ministryLineKh,
     departmentLineKh,
     schoolNameKh,
@@ -381,7 +381,6 @@ export async function exportClassNominalRollToExcel(params: {
     'ល.រ',
     'អត្តលេខ',
     'គោត្តនាម និងនាម',
-    'អក្សរឡាតាំង',
     'ភេទ',
     'ថ្ងៃខែឆ្នាំកំណើត',
     'ថ្នាក់',
@@ -393,7 +392,7 @@ export async function exportClassNominalRollToExcel(params: {
     'លេខទូរស័ព្ទ',
   ]);
   h.height = 26;
-  for (let c = 1; c <= 13; c++) {
+  for (let c = 1; c <= 12; c++) {
     const cell = h.getCell(c);
     cell.font = FONT_BOLD;
     cell.fill = HEADER_FILL;
@@ -415,7 +414,6 @@ export async function exportClassNominalRollToExcel(params: {
       idx + 1,
       s.student_code,
       s.name_kh,
-      s.name_en || '',
       s.gender,
       s.dob || '',
       s.class_name || '',
@@ -428,11 +426,11 @@ export async function exportClassNominalRollToExcel(params: {
     ]);
     r.height = 20;
     r.font = FONT_REGULAR;
-    for (let c = 1; c <= 13; c++) {
+    for (let c = 1; c <= 12; c++) {
       const cell = r.getCell(c);
       cell.border = BORDER_THIN;
       cell.alignment = {
-        horizontal: c === 3 || c === 4 || c === 10 || c === 11 || c === 12 ? 'left' : 'center',
+        horizontal: c === 3 || c === 9 || c === 10 || c === 11 ? 'left' : 'center',
         vertical: 'middle',
       };
     }
@@ -445,9 +443,9 @@ export async function exportClassNominalRollToExcel(params: {
   ]);
   sumRow.font = FONT_BOLD;
   sumRow.height = 22;
-  sheet.mergeCells(`A${sumRow.number}:M${sumRow.number}`);
+  sheet.mergeCells(`A${sumRow.number}:L${sumRow.number}`);
 
-  [6, 12, 22, 20, 8, 13, 8, 16, 11, 22, 24, 28, 14].forEach((w, i) => {
+  [6, 12, 22, 8, 13, 8, 16, 11, 22, 24, 28, 14].forEach((w, i) => {
     sheet.getColumn(i + 1).width = w;
   });
 

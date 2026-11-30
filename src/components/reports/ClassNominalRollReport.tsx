@@ -239,7 +239,6 @@ export function ClassNominalRollReport({
                 <th className="border border-slate-800 px-1.5 py-1.5 w-9">ល.រ</th>
                 <th className="border border-slate-800 px-2 py-1.5">អត្តលេខ</th>
                 <th className="border border-slate-800 px-2 py-1.5 text-left">គោត្តនាម និងនាម</th>
-                <th className="border border-slate-800 px-2 py-1.5 text-left">អក្សរឡាតាំង</th>
                 <th className="border border-slate-800 px-1.5 py-1.5">ភេទ</th>
                 <th className="border border-slate-800 px-2 py-1.5">ថ្ងៃខែឆ្នាំកំណើត</th>
                 <th className="border border-slate-800 px-1.5 py-1.5">ថ្នាក់</th>
@@ -254,7 +253,7 @@ export function ClassNominalRollReport({
             <tbody>
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="border border-slate-800 py-8 text-slate-400">
+                  <td colSpan={12} className="border border-slate-800 py-8 text-slate-400">
                     មិនមានទិន្នន័យសិស្សតាមតម្រងដែលបានជ្រើសរើសទេ
                   </td>
                 </tr>
@@ -276,7 +275,6 @@ export function ClassNominalRollReport({
                       <td className="border border-slate-800 px-1.5 py-1 tabular-nums">{idx + 1}</td>
                       <td className="border border-slate-800 px-2 py-1 font-mono text-[10px]">{s.student_code}</td>
                       <td className="border border-slate-800 px-2 py-1 text-left font-medium whitespace-nowrap">{s.name_kh}</td>
-                      <td className="border border-slate-800 px-2 py-1 text-left text-slate-600">{s.name_en || '-'}</td>
                       <td className="border border-slate-800 px-1.5 py-1">{s.gender}</td>
                       <td className="border border-slate-800 px-2 py-1 tabular-nums">{s.dob || '-'}</td>
                       <td className="border border-slate-800 px-1.5 py-1 font-semibold">{s.class_name || '-'}</td>
