@@ -62,6 +62,7 @@ export function StudentsPage() {
   const { activeYear, activeYearId } = useAcademicYear();
   const [students, setStudents] = useState<StudentWithClass[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [expandedActionRowId, setExpandedActionRowId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedGender, setSelectedGender] = useState('all');
@@ -152,14 +153,19 @@ export function StudentsPage() {
     });
   }, [students, searchTerm, selectedClass, selectedGender, selectedCondition]);
 
-  // Key KPI Metrics
-  const totalCount = students.length;
-  const femaleCount = students.filter((s) => s.gender === 'ស្រី').length;
+  // Key KPI Metrics (dynamically scoped to selectedClass filter)
+  const classScopedStudents = useMemo(
+    () => (selectedClass === 'all' ? students : students.filter((s) => s.class_name === selectedClass)),
+    [students, selectedClass]
+  );
+  const totalCount = classScopedStudents.length;
+  const femaleCount = classScopedStudents.filter((s) => s.gender === 'ស្រី').length;
   const femalePercentage = totalCount > 0 ? Math.round((femaleCount / totalCount) * 100) : 0;
-  const repeatingCount = students.filter((s) => s.enrollment_type === 'repeating').length;
-  const dropoutCount = students.filter(
+  const repeatingCount = classScopedStudents.filter((s) => s.enrollment_type === 'repeating').length;
+  const dropoutCount = classScopedStudents.filter(
     (s) => s.dropout_status === 'dropout_sem1' || s.dropout_status === 'dropout_sem2' || s.status === 'dropped'
   ).length;
+  const filteredFemaleCount = filteredStudents.filter((s) => s.gender === 'ស្រី').length;
 
   // Handlers
   const handleOpenAdd = () => {
@@ -366,7 +372,12 @@ export function StudentsPage() {
         <Card className="border-slate-200 shadow-xs hover:border-slate-300 transition-colors">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-500 font-medium">សិស្សសរុប</p>
+              <p className="text-xs text-slate-500 font-medium">
+                សិស្សសរុប{' '}
+                {selectedClass !== 'all' && (
+                  <span className="text-blue-700 font-semibold">(ថ្នាក់ {selectedClass})</span>
+                )}
+              </p>
               <p className="text-2xl font-bold font-sans text-slate-900 mt-1">
                 {toKhmerNum(totalCount)} <span className="text-xs font-normal font-sans text-slate-500">នាក់</span>
               </p>
@@ -380,7 +391,12 @@ export function StudentsPage() {
         <Card className="border-slate-200 shadow-xs hover:border-slate-300 transition-colors">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-500 font-medium">សិស្សស្រី</p>
+              <p className="text-xs text-slate-500 font-medium">
+                សិស្សស្រី{' '}
+                {selectedClass !== 'all' && (
+                  <span className="text-pink-700 font-semibold">(ថ្នាក់ {selectedClass})</span>
+                )}
+              </p>
               <p className="text-2xl font-bold font-sans text-pink-700 mt-1">
                 {toKhmerNum(femaleCount)}{' '}
                 <span className="text-xs font-normal font-sans text-pink-500">
@@ -518,9 +534,16 @@ export function StudentsPage() {
 
       {/* Student List Table */}
       <Card className="border-slate-200 overflow-hidden shadow-xs">
-        <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
-          <div>
-            បង្ហាញលទ្ធផលសរុប <span className="font-bold text-slate-900">{toKhmerNum(filteredStudents.length)}</span> នាក់
+        <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span>
+              បង្ហាញលទ្ធផលសរុប{' '}
+              <span className="font-bold text-slate-900">{toKhmerNum(filteredStudents.length)}</span> នាក់
+            </span>
+            <span className="text-slate-300">•</span>
+            <span>
+              ស្រី <span className="font-bold text-pink-700">{toKhmerNum(filteredFemaleCount)}</span> នាក់
+            </span>
           </div>
         </div>
 
@@ -537,7 +560,9 @@ export function StudentsPage() {
               <TableHead className="text-xs">{km.student.dob}</TableHead>
               <TableHead className="text-xs">{km.student.contactNumber}</TableHead>
               <TableHead className="text-xs">អាសយដ្ឋានបច្ចុប្បន្ន</TableHead>
-              <TableHead className="text-right text-xs">{km.student.actions}</TableHead>
+              <TableHead className="sticky right-0 z-20 bg-slate-50 text-right text-xs whitespace-nowrap shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.12)] border-l border-slate-200">
+                {km.student.actions}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -568,7 +593,7 @@ export function StudentsPage() {
                   ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200';
               return (
-                <TableRow key={s.id} className="hover:bg-slate-50/60 transition-colors">
+                <TableRow key={s.id} className="group hover:bg-slate-50/60 transition-colors">
                   <TableCell className="text-center font-medium text-slate-500 text-xs">
                     {toKhmerNum(idx + 1)}
                   </TableCell>
@@ -645,8 +670,9 @@ export function StudentsPage() {
                       <span className="text-slate-400 italic">មិនបានបញ្ជាក់</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right text-xs">
-                    <div className="flex items-center justify-end space-x-1">
+                  <TableCell className="sticky right-0 z-10 bg-white group-hover:bg-slate-50 text-right text-xs whitespace-nowrap shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.08)] border-l border-slate-100 transition-colors">
+                    {/* Desktop: Always show all action buttons cleanly */}
+                    <div className="hidden md:flex items-center justify-end space-x-1">
                       <button
                         type="button"
                         onClick={() => {
@@ -681,6 +707,77 @@ export function StudentsPage() {
                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Mobile: Compact '+' toggle button to expand/hide actions */}
+                    <div className="flex md:hidden items-center justify-end gap-1">
+                      {expandedActionRowId === s.id && (
+                        <div className="flex items-center gap-0.5 bg-slate-100 border border-slate-200 rounded-xl p-0.5 animate-in fade-in slide-in-from-right-2 duration-150">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIdCardStudent(s);
+                              setIdCardModalOpen(true);
+                              setExpandedActionRowId(null);
+                            }}
+                            title="បោះពុម្ពប័ណ្ណសម្គាល់ខ្លួន (ID Card)"
+                            className="p-1.5 text-indigo-600 hover:bg-indigo-100 rounded-lg"
+                          >
+                            <QrCode className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleOpenDetail(s);
+                              setExpandedActionRowId(null);
+                            }}
+                            title="មើលព័ត៌មានលម្អិត"
+                            className="p-1.5 text-blue-600 hover:bg-blue-100 rounded-lg"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleOpenEdit(s);
+                              setExpandedActionRowId(null);
+                            }}
+                            title="កែប្រែព័ត៌មាន"
+                            className="p-1.5 text-amber-600 hover:bg-amber-100 rounded-lg"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStudentToDelete(s);
+                              setExpandedActionRowId(null);
+                            }}
+                            title="លុបសិស្ស"
+                            className="p-1.5 text-rose-600 hover:bg-rose-100 rounded-lg"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedActionRowId((prev) => (prev === s.id ? null : s.id))
+                        }
+                        title={expandedActionRowId === s.id ? 'បិទប៊ូតុងសកម្មភាព' : 'បង្ហាញប៊ូតុងសកម្មភាព'}
+                        className={`h-8 w-8 rounded-xl border flex items-center justify-center transition-all ${
+                          expandedActionRowId === s.id
+                            ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Plus
+                          className={`h-4 w-4 transition-transform duration-150 ${
+                            expandedActionRowId === s.id ? 'rotate-45' : ''
+                          }`}
+                        />
                       </button>
                     </div>
                   </TableCell>
