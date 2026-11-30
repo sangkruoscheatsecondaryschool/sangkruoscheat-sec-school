@@ -1002,6 +1002,7 @@ export function PublicPortalPage() {
 
             <div className="grid grid-cols-2 gap-4 text-xs mt-8 pt-6 border-t border-slate-200 text-center">
               <div>
+                <div className="h-[2.4em]" aria-hidden="true" />
                 <p className="font-semibold text-slate-700">បានឃើញ និងឯកភាព</p>
                 <p className="font-bold text-slate-900 mt-1">នាយកសាលា</p>
                 <div className="h-16 flex items-center justify-center">
@@ -1011,8 +1012,11 @@ export function PublicPortalPage() {
               </div>
 
               <div>
-                <p className="font-semibold text-slate-700">
-                  ថ្ងៃទី....... ខែ....... ឆ្នាំ២០....
+                <p className="font-semibold text-slate-700 text-[11px]">
+                  ថ្ងៃ........................ ខែ................ ឆ្នាំ........... .....ស័ក ព.ស.២៥.......
+                </p>
+                <p className="font-semibold text-slate-700 text-[11px]">
+                  {reportData.school?.school_name_kh || school.school_name_kh || 'សាលារៀន'}, ថ្ងៃទី........ ខែ.......... ឆ្នាំ២០.......
                 </p>
                 <p className="font-bold text-slate-900 mt-1">គ្រូបន្ទុកថ្នាក់</p>
                 <div className="h-16 flex items-center justify-center">

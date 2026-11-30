@@ -384,22 +384,54 @@ export function StudentFormModal({ open, onClose, onSave, student }: StudentForm
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  មកពីថ្នាក់ទី
+                  មកពីថ្នាក់ទី <span className="text-[10px] font-normal text-slate-400">(ឧ. 7A, 8B, 9A)</span>
                 </label>
-                <Select
-                  value={previousGrade}
-                  onChange={(e) => setPreviousGrade(e.target.value)}
-                  className="text-xs font-medium"
-                >
-                  <option value="">-- មិនកំណត់ --</option>
-                  <option value="6">ថ្នាក់ទី ៦ (បឋម)</option>
-                  <option value="7">ថ្នាក់ទី ៧</option>
-                  <option value="8">ថ្នាក់ទី ៨</option>
-                  <option value="9">ថ្នាក់ទី ៩</option>
-                  {previousGrade && !['6', '7', '8', '9'].includes(previousGrade) && (
-                    <option value={previousGrade}>ថ្នាក់ទី {previousGrade}</option>
-                  )}
-                </Select>
+                {(() => {
+                  const match = previousGrade.match(/^(\d{1,2})(.*)$/);
+                  const baseGrade = match ? match[1] : '';
+                  const sectionSuffix = match ? match[2] : '';
+                  return (
+                    <div className="flex gap-1.5">
+                      <Select
+                        value={baseGrade}
+                        onChange={(e) => {
+                          const g = e.target.value;
+                          setPreviousGrade(g ? `${g}${sectionSuffix}` : '');
+                        }}
+                        className="text-xs font-medium flex-1"
+                      >
+                        <option value="">-- មិនកំណត់ --</option>
+                        <option value="6">ថ្នាក់ទី ៦ (បឋម)</option>
+                        <option value="7">ថ្នាក់ទី ៧</option>
+                        <option value="8">ថ្នាក់ទី ៨</option>
+                        <option value="9">ថ្នាក់ទី ៩</option>
+                        {baseGrade && !['6', '7', '8', '9'].includes(baseGrade) && (
+                          <option value={baseGrade}>ថ្នាក់ទី {baseGrade}</option>
+                        )}
+                      </Select>
+                      <Input
+                        list="previous-grade-sections"
+                        value={sectionSuffix}
+                        disabled={!baseGrade}
+                        onChange={(e) => {
+                          const sec = e.target.value.toUpperCase().replace(/\s+/g, '').slice(0, 4);
+                          setPreviousGrade(baseGrade ? `${baseGrade}${sec}` : '');
+                        }}
+                        placeholder="A, B..."
+                        title="បន្ថែមក្រុម/បន្ទប់ (ឧ. A, B, C...)"
+                        className="w-20 text-xs font-bold text-center uppercase"
+                      />
+                      <datalist id="previous-grade-sections">
+                        <option value="A" />
+                        <option value="B" />
+                        <option value="C" />
+                        <option value="D" />
+                        <option value="E" />
+                        <option value="F" />
+                      </datalist>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

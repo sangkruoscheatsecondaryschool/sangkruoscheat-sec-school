@@ -487,6 +487,7 @@ export function StudentAgeDemographicsReport({
         {/* Official Signatures Section */}
         <div className="grid grid-cols-2 gap-8 pt-8 text-center text-xs text-slate-800 font-semibold print:pt-10">
           <div>
+            <div className="h-[2.4em]" aria-hidden="true" />
             <p>បានឃើញ និងឯកភាព</p>
             <p className="font-moul pt-1 text-slate-900">នាយកសាលា</p>
             <div className="h-16" />
@@ -494,9 +495,8 @@ export function StudentAgeDemographicsReport({
           </div>
 
           <div>
-            <p>
-              ធ្វើនៅ................... ថ្ងៃទី....... ខែ............... ឆ្នាំ ២០២...
-            </p>
+            <p>ថ្ងៃ........................ ខែ................ ឆ្នាំ........... .....ស័ក ព.ស.២៥.......</p>
+            <p>{school.school_name_kh || 'សាលារៀន'}, ថ្ងៃទី........ ខែ.......... ឆ្នាំ២០.......</p>
             <p className="font-moul pt-1 text-slate-900">អ្នករៀបចំរបាយការណ៍ / ផ្នែកផែនការ</p>
             <div className="h-16" />
             <p className="font-moul text-slate-900">........................................</p>

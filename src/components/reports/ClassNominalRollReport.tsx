@@ -316,8 +316,8 @@ export function ClassNominalRollReport({
               <div className="h-12 flex items-end justify-center font-bold">{school.principal_name_kh || ''}</div>
             </div>
             <div>
-              <p>ថ្ងៃទី...........ខែ.......................ព.ស.២៥៦.....</p>
-              <p>ថ្ងៃទី..........ខែ...............ឆ្នាំ២០២.....</p>
+              <p>ថ្ងៃ........................ ខែ................ ឆ្នាំ........... .....ស័ក ព.ស.២៥.......</p>
+              <p>{school.school_name_kh || 'សាលារៀន'}, ថ្ងៃទី........ ខែ.......... ឆ្នាំ២០.......</p>
               <p className="font-moul font-bold mt-0.5">គ្រូបន្ទុកថ្នាក់ / អ្នកធ្វើតារាង</p>
               <div className="h-12 flex items-end justify-center font-bold">{selectedHomeroom}</div>
             </div>

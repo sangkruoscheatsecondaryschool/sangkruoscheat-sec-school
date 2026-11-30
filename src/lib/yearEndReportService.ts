@@ -560,12 +560,12 @@ export async function exportYearEndSubjectResultsToExcel(params: {
 
   // Signature Block
   sheet.addRow([]);
-  const sigDateRow = sheet.addRow(['', '', '', '', '', '', '', '', '', '', 'ថ្ងៃ.............................ខែ...................ឆ្នាំ......... ......ស័ក ព.ស.២៥៦.....']);
+  const sigDateRow = sheet.addRow(['', '', '', '', '', '', '', '', '', '', 'ថ្ងៃ........................ ខែ................ ឆ្នាំ........... .....ស័ក ព.ស.២៥.......']);
   sigDateRow.font = fontRegular;
   sheet.mergeCells(`K${sigDateRow.number}:S${sigDateRow.number}`);
   sigDateRow.getCell(12).alignment = { horizontal: 'center' };
 
-  const sigRow1 = sheet.addRow(['', 'បានឃើញ និងឯកភាព', '', '', '', '', '', '', '', '', 'ថ្ងៃទី..........ខែ...............ឆ្នាំ២០២.....']);
+  const sigRow1 = sheet.addRow(['', 'បានឃើញ និងឯកភាព', '', '', '', '', '', '', '', '', `${schoolNameKh || 'សាលារៀន'}, ថ្ងៃទី........ ខែ.......... ឆ្នាំ២០.......`]);
   sigRow1.font = fontRegular;
   sheet.mergeCells(`B${sigRow1.number}:E${sigRow1.number}`);
   sigRow1.getCell(2).alignment = { horizontal: 'center' };
